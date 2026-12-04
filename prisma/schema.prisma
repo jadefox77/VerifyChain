@@ -100,8 +100,8 @@ enum ApiKeyKind {
 }
 
 enum AuthMode {
-  PAIRED  // Bottle QR + Hidden Cap QR — bottles, jars, spirits
-  SINGLE  // Single QR only — cans, sachets, cartons, pouches
+  PAIRED  // Two codes: an outer code anyone can scan, and a hidden code reached only by opening (inside a cap, lid, box flap or seal)
+  SINGLE  // One code per unit: sachets, cans, pouches, bags, wrappers
 }
 // =============================================================================
 // USER
@@ -154,9 +154,9 @@ model Manufacturer {
   companyName        String
   rcNumber           String?  @unique // CAC Registration number
   taxId              String?
-  industryType       String?  // e.g. "Beverage", "Water", "Spirits"
+  industryType       String?  // Free text from lib/nigeria.ts INDUSTRY_TYPES, e.g. "Cosmetics, skincare and beauty"
   factoryLocations   String?  // JSON array of location strings
-  productionCapacity Int?     // Max bottles per day (factory-rated)
+  productionCapacity Int?     // Max units per day (factory-rated)
   brandPortfolio     String?  // JSON array of brand names
 
   // ── Contact Information ───────────────────────────────────────────────────
@@ -167,7 +167,7 @@ model Manufacturer {
 
   // ── Operational Information ───────────────────────────────────────────────
   estimatedBottlesPerMonth Int?
-  packagingType            String?  // e.g. "PET", "Glass", "Aluminum Can"
+  packagingType            String?  // Comma-separated labels from lib/packaging.ts COMPANY_PACKAGING
   capSupplier              String?  // Name of cap manufacturer
   bottlingLineType         String?  // e.g. "Semi-Auto", "Fully Automated"
   erpSystem                String?  // e.g. "SAP", "Odoo", "None"
@@ -225,11 +225,18 @@ model Product {
 
   name        String
   sku         String?
-  category    String?  // e.g. "Beer", "Water", "Soft Drink", "Energy Drink"
-  volumeMl    Int?
+  category    String?  // Free text shown to shoppers, e.g. "Skincare", "Bottled water"
+  volumeMl    Int?     // Not used by the app
   description String?
   active      Boolean @default(true)
   authMode AuthMode @default(PAIRED)
+
+  // What carries the codes: a key from lib/packaging.ts PRODUCT_PACKAGING
+  // ("bottle", "box_carton"...). Drives the shopper wording.
+  packagingType  String?
+  // Where a shopper finds the hidden code, finishing "You will find it ...",
+  // e.g. "under the foil seal". Up to 80 characters. Two-code products only.
+  hiddenCodeHint String?
 
   // Picture shown to shoppers on the branded verification page
   imageId String?
@@ -275,6 +282,8 @@ model Batch {
 
 // =============================================================================
 // BOTTLE
+// "Bottle" is the historical name for one unit of any product and its outer
+// code. It is not renamed. Shoppers and brands never see the word.
 // =============================================================================
 
 model Bottle {
@@ -303,6 +312,8 @@ model Bottle {
 
 // =============================================================================
 // CAP
+// "Cap" is the historical name for a unit's hidden code, wherever it is
+// printed (inside a cap, lid, box flap or under a seal). It is not renamed.
 // =============================================================================
 
 model Cap {
@@ -516,7 +527,7 @@ model AlertLog {
   message        String        // Human-readable alert description
   detail         String?       // Extended technical detail / JSON context
   batchId        String?
-  affectedCount  Int?          // Number of bottles/scans implicated
+  affectedCount  Int?          // Number of units or scans implicated
 
   // Location context
   lat            Float?

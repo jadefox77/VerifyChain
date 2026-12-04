@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react"
 import { ExternalLink, Mail, Phone } from "lucide-react"
 import { FONT_STYLES, brandCssVars, type BrandView, type ProductView } from "@/lib/brand"
+import { categoryLabel } from "@/lib/packaging"
 
 // The branded frame around the consumer verification screens. The brand
 // styles the header, buttons, background and links. The result itself, and
@@ -66,7 +67,7 @@ export function ProductCard({ product }: { product: ProductView }) {
       )}
       <div className="min-w-0">
         <p className="text-sm font-semibold text-gray-900 dark:text-white">{product.name}</p>
-        {product.category && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{product.category}</p>}
+        {product.category && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{categoryLabel(product.category)}</p>}
         {product.description && (
           <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{product.description}</p>
         )}

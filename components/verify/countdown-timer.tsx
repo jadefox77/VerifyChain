@@ -41,7 +41,7 @@ export function CountdownTimer({ minutes = 10 }: { minutes?: number }) {
     >
       <span className="flex items-center gap-2">
         <Timer className="h-4 w-4" aria-hidden="true" />
-        {urgent ? "Less than a minute left" : "Time left to scan the cap"}
+        {urgent ? "Less than a minute left" : "Time left to scan the hidden code"}
       </span>
       <span className="font-mono font-semibold tabular-nums" aria-live="off">
         {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}

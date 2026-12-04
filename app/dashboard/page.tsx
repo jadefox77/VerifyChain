@@ -109,7 +109,7 @@ export default async function DashboardPage() {
         <StatCard label="Units serialised" value={totalUnits.toLocaleString()} hint={`Across ${batchCount} ${batchCount === 1 ? "batch" : "batches"}`} icon={Package} />
         <StatCard label="Scans" value={totalScans.toLocaleString()} hint="All verification attempts" icon={ScanLine} />
         <StatCard
-          label="Confirmed first openings"
+          label="First genuine checks"
           value={openedUnits.toLocaleString()}
           hint="Units verified as genuine"
           icon={CheckCircle2}
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">Two-code products</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-white">{pairedProducts}</p>
-              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Bottle label and hidden cap code</p>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Outer code and hidden code</p>
             </div>
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">Single-code products</p>
@@ -169,7 +169,7 @@ export default async function DashboardPage() {
                       {s.bottle?.batch?.product?.name ?? "Unknown product"}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {s.scanLayer === "CAP" ? "Cap" : "Label"} · {formatDate(s.scannedAt, true)}
+                      {s.scanLayer === "CAP" ? "Hidden code" : "Outer code"} · {formatDate(s.scannedAt, true)}
                     </p>
                   </div>
                   {s.fraudFlag ? <Badge tone="bad">Flagged</Badge> : <Badge tone="brand">Genuine</Badge>}
@@ -227,7 +227,7 @@ function GettingStarted({ hasProduct, hasBatch }: { hasProduct: boolean; hasBatc
     {
       done: hasProduct,
       title: "Add a product",
-      body: "Choose whether it uses two codes (bottle and cap) or a single code.",
+      body: "Choose its packaging, and whether it uses two codes (an outer code and a hidden code) or a single code.",
       href: "/dashboard/products",
       cta: "Add product",
     },

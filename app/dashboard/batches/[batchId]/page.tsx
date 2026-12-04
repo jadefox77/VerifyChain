@@ -109,8 +109,8 @@ export default async function BatchDetailPage({ params }: { params: Promise<{ ba
             </p>
           </div>
           <div className="flex gap-2">
-            <Badge tone={isPaired ? "info" : "violet"}>{isPaired ? "Label and cap" : "Single code"}</Badge>
-            {batch.generationMode === "UNPAIRED" && <Badge tone="warn">Caps matched on line</Badge>}
+            <Badge tone={isPaired ? "info" : "violet"}>{isPaired ? "Two codes" : "Single code"}</Badge>
+            {batch.generationMode === "UNPAIRED" && <Badge tone="warn">Linked on the line</Badge>}
           </div>
         </div>
         <div className="table-scroll">
@@ -118,8 +118,8 @@ export default async function BatchDetailPage({ params }: { params: Promise<{ ba
             <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-800/40">
               <tr>
                 <th scope="col" className={tableHead}>Label code</th>
-                {isPaired && <th scope="col" className={tableHead}>Cap top code</th>}
-                {isPaired && <th scope="col" className={tableHead}>Hidden cap code</th>}
+                {isPaired && <th scope="col" className={tableHead}>Top code</th>}
+                {isPaired && <th scope="col" className={tableHead}>Hidden code</th>}
                 <th scope="col" className={tableHead}>Status</th>
               </tr>
             </thead>

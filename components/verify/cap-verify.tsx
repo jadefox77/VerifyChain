@@ -8,6 +8,11 @@ import { ResultCard, WhatToDo } from '@/components/verify/result-card'
 import { ProductCard } from '@/components/verify/brand-shell'
 import type { ProductView } from '@/lib/brand'
 import { verifyCapAction, type CapActionResult } from '@/lib/verify-actions'
+import {
+  screenCopy as copy,
+  shopperTerms,
+  type ShopperPackaging,
+} from '@/lib/verify-copy'
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   timeZone: 'Africa/Lagos',
@@ -26,13 +31,17 @@ export function CapVerify({
   sig,
   bottle,
   product,
+  packaging,
 }: {
   hiddenSerialId: string
   sig?: string
   bottle?: string
   /** Set only when the brand has a published brand page */
   product?: ProductView | null
+  /** The product's packaging, for wording. Null for an unknown code. */
+  packaging?: ShopperPackaging | null
 }) {
+  const terms = shopperTerms(packaging)
   const [result, setResult] = useState<CapActionResult | null>(null)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -44,9 +53,7 @@ export function CapVerify({
         const coords = await getLocation()
         setResult(await verifyCapAction(hiddenSerialId, sig, bottle, coords))
       } catch {
-        setError(
-          'We could not complete the check. Check your internet connection and try again.'
-        )
+        setError(copy.connectionError)
       }
     })
   }
@@ -56,17 +63,16 @@ export function CapVerify({
       <div className="space-y-6">
         <div className="text-center">
           <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            Final step
+            {copy.finalStep}
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
-            Confirm the cap
+            {copy.confirmTitle}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-            Only tap once the bottle is open. Confirming marks this cap as
-            opened, so the code cannot be reused on another bottle.
+            {copy.confirmIntro(terms)}
           </p>
         </div>
-        <VerifyButton onClick={run} pending={pending} label="Confirm cap" />
+        <VerifyButton onClick={run} pending={pending} label={copy.confirmButton} />
         {error && (
           <p
             role="alert"
@@ -85,24 +91,24 @@ export function CapVerify({
         <>
           <ResultCard
             tone="good"
-            title="Genuine product"
+            title={copy.genuine}
             message={result.message}
             details={[
               { label: 'Product', value: result.productName },
               { label: 'Checked', value: fmt(result.openedAt) },
               {
-                label: 'Bottle and cap',
-                value: result.pairingChecked ? 'Matched' : 'Cap only',
+                label: copy.codesLabel,
+                value: result.pairingChecked
+                  ? copy.codesMatched
+                  : copy.codesHiddenOnly,
               },
             ]}
             note={
               [
                 result.pairingChecked
                   ? null
-                  : 'Next time, scan the bottle label first. That lets us also confirm the cap belongs to the bottle.',
-                result.outsideRegion
-                  ? 'This product was checked outside the area it was supplied to. Stock does move between states, so this does not mean it is fake. We have let the brand know.'
-                  : null,
+                  : copy.hiddenOnlyNote(terms),
+                result.outsideRegion ? copy.outsideRegionNote : null,
               ]
                 .filter(Boolean)
                 .join(' ') || undefined
@@ -117,11 +123,11 @@ export function CapVerify({
         <>
           <ResultCard
             tone="good"
-            title="You already checked this product"
+            title={copy.youAlreadyChecked}
             message={result.message}
             details={[
               { label: 'Product', value: result.productName },
-              { label: 'First opened', value: fmt(result.firstOpened) },
+              { label: copy.firstOpened, value: fmt(result.firstOpened) },
             ]}
           />
           {product && <ProductCard product={product} />}
@@ -133,12 +139,12 @@ export function CapVerify({
         <>
           <ResultCard
             tone="warn"
-            title="This cap was opened before"
+            title={copy.hiddenCheckedBefore}
             message={result.message}
             details={[
-              { label: 'First opened', value: fmt(result.firstOpened) },
+              { label: copy.firstOpened, value: fmt(result.firstOpened) },
               ...(result.firstLocation
-                ? [{ label: 'First location', value: result.firstLocation }]
+                ? [{ label: copy.firstLocation, value: result.firstLocation }]
                 : []),
             ]}
           />
@@ -151,7 +157,7 @@ export function CapVerify({
         return (
           <ResultCard
             tone="warn"
-            title="Scan the bottle you opened"
+            title={copy.scanTheOneYouOpened(terms)}
             message={result.message}
           >
             <ScanLine
@@ -165,7 +171,7 @@ export function CapVerify({
         <>
           <ResultCard
             tone="bad"
-            title="Cap and bottle do not match"
+            title={copy.codesDoNotMatch}
             message={result.message}
           />
           <WhatToDo />
@@ -177,7 +183,7 @@ export function CapVerify({
         <>
           <ResultCard
             tone="bad"
-            title="Flagged for review"
+            title={copy.flaggedForReview}
             message={result.message}
           />
           <WhatToDo />
@@ -188,7 +194,7 @@ export function CapVerify({
       return (
         <ResultCard
           tone="neutral"
-          title="Scan the bottle label first"
+          title={copy.scanOuterFirst}
           message={result.message}
         >
           <ScanLine
@@ -202,7 +208,7 @@ export function CapVerify({
       return (
         <ResultCard
           tone="neutral"
-          title="Not activated yet"
+          title={copy.notActivated}
           message={result.message}
         />
       )
@@ -211,7 +217,7 @@ export function CapVerify({
       return (
         <ResultCard
           tone="wait"
-          title="Please wait a moment"
+          title={copy.waitTitle}
           message={result.message}
         />
       )
@@ -222,7 +228,7 @@ export function CapVerify({
         <>
           <ResultCard
             tone="bad"
-            title="We could not verify this cap"
+            title={copy.couldNotVerifyCode}
             message={result.message}
           />
           <WhatToDo />

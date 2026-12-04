@@ -63,10 +63,11 @@ export function Platform() {
           {/* 2. Factory pairing */}
           <article className="vc-reveal rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950">
             <Factory className="h-5 w-5 text-brand-600 dark:text-brand-400" aria-hidden="true" />
-            <h3 className="mt-4 text-base font-semibold text-gray-900 dark:text-white">Pairing on the line</h3>
+            <h3 className="mt-4 text-base font-semibold text-gray-900 dark:text-white">Linking on the line</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-              Print bottle and cap codes separately, then pair them as caps go on. Factory scanners send signed,
-              time-limited requests that cannot be replayed. Pairings can also be recorded by hand.
+              Print outer and hidden codes separately, then link them as you pack. Each company gets its own factory
+              keys, and scanners send signed, time-limited requests that cannot be replayed. Links can also be recorded
+              by hand.
             </p>
           </article>
 
@@ -75,7 +76,7 @@ export function Platform() {
             <Activity className="h-5 w-5 text-brand-600 dark:text-brand-400" aria-hidden="true" />
             <h3 className="mt-4 text-base font-semibold text-gray-900 dark:text-white">Every scan, recorded</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-              See each check by product, label or cap, time and result, and filter down to the scans that were flagged.
+              See each check by product, outer or hidden code, time and result, and filter down to the scans that were flagged.
             </p>
           </article>
 
@@ -119,7 +120,7 @@ export function FraudChecks() {
     {
       icon: Repeat,
       title: "Repeat scans",
-      body: "One bottle label checked from 3 or more different phones in 24 hours.",
+      body: "One outer code checked from 3 or more different phones in 24 hours.",
     },
     {
       icon: Copy,
@@ -147,7 +148,7 @@ export function FraudChecks() {
     <section id="fraud" aria-labelledby="fraud-heading" className="scroll-mt-20">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-24">
         <SectionHeading id="fraud-heading" eyebrow="Fraud detection" title="Fraud checks that run every night">
-          Reused caps are flagged the moment they are scanned, and a cap scanned with the wrong label is reported to you straight away. Then, once a day, VerifyChain looks
+          Reused hidden codes are flagged the moment they are scanned, and a hidden code scanned with the wrong outer code is reported to you straight away. Then, once a day, VerifyChain looks
           across all your scans for patterns no single check can see, and raises an alert for each one it finds.
         </SectionHeading>
 
@@ -158,7 +159,7 @@ export function FraudChecks() {
               <div>
                 <p className="text-sm font-semibold text-red-900 dark:text-red-100">At the moment of the scan</p>
                 <p className="mt-1 text-sm leading-relaxed text-red-900/80 dark:text-red-100/80">
-                  A cap that was opened before, or a cap scanned with a different bottle&apos;s label.
+                  A hidden code that was used before, or one scanned with a different unit&apos;s outer code.
                 </p>
               </div>
             </li>

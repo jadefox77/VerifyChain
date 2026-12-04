@@ -10,13 +10,27 @@ export const NIGERIAN_STATES: { value: string; label: string }[] = [
   "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara",
 ].map((s) => ({ value: s, label: s === "Abuja" ? "FCT (Abuja)" : s }))
 
+// Industries a company can choose at registration. Industry is free text in
+// the database, so older values ("Beer", "Soft drinks"...) still display.
 export const INDUSTRY_TYPES = [
-  "Beer",
-  "Soft drinks",
-  "Bottled water",
-  "Energy drinks",
-  "Spirits and alcoholic drinks",
-  "Dairy",
-  "Food and consumables",
+  "Food and beverages",
+  "Bottled water and drinks",
+  "Alcoholic drinks",
+  "Cosmetics, skincare and beauty",
+  "Pharmaceutical and health products",
+  "Household and personal care",
+  "Agricultural and agro-processed products",
+  "Fashion, clothing and footwear",
+  "Electronics and accessories",
+  "Industrial products and equipment",
   "Other",
+]
+
+// Accepted at registration so the business is not turned away, but these
+// products are checked more than once (in the shop, at home, at resale), which
+// needs a re-checkable verification mode VerifyChain does not have yet.
+export const INDUSTRIES_AWAITING_RECHECK_MODE = [
+  "Fashion, clothing and footwear",
+  "Electronics and accessories",
+  "Industrial products and equipment",
 ]

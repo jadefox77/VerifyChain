@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { card, tableHead } from "@/lib/ui"
 import { formatDate, formatTime } from "@/lib/format"
+import { flagReasonLabel } from "@/lib/alerts"
 
 export const metadata: Metadata = { title: "Scan activity" }
 
@@ -21,8 +22,8 @@ const RESULT_TABS = [
 
 const LAYER_TABS = [
   { key: "ALL", label: "All codes" },
-  { key: "BOTTLE", label: "Label" },
-  { key: "CAP", label: "Cap" },
+  { key: "BOTTLE", label: "Outer code" },
+  { key: "CAP", label: "Hidden code" },
 ]
 
 function Tabs({
@@ -143,7 +144,7 @@ export default async function ScansPage({
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-sm text-gray-700 dark:text-gray-300">
-                        {log.scanLayer === "CAP" ? "Cap" : "Label"}
+                        {log.scanLayer === "CAP" ? "Hidden code" : "Outer code"}
                       </span>
                       {log.channel === "api" && <span className="ml-1.5 text-xs text-gray-500">via API</span>}
                     </td>
@@ -162,7 +163,7 @@ export default async function ScansPage({
                         <div className="max-w-xs">
                           <Badge tone="bad">Flagged</Badge>
                           {log.flagReason && (
-                            <p className="mt-1 text-xs text-red-700 dark:text-red-300">{log.flagReason}</p>
+                            <p className="mt-1 text-xs text-red-700 dark:text-red-300">{flagReasonLabel(log.flagReason)}</p>
                           )}
                         </div>
                       ) : (

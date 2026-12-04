@@ -15,17 +15,18 @@ import { SectionHeading } from "./chrome"
 
 const BOTTLE_MINUTES = BOTTLE_TTL_MS / 60_000
 
-export function RefillProblem() {
+export function PackagingProblem() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
       <div className="vc-reveal max-w-4xl">
         <h2 className="text-3xl font-semibold leading-[1.15] tracking-tight text-gray-900 sm:text-5xl dark:text-white">
-          A refilled bottle carries a real label.
+          Counterfeiters copy packaging. Some reuse yours.
         </h2>
         <p className="mt-6 max-w-[62ch] text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-          Empty bottles from known brands are collected, refilled and resealed. Checking the outside of the pack proves
-          very little, so VerifyChain puts the proof somewhere a counterfeiter cannot reuse without opening the product:
-          a code printed inside the cap, tied to one bottle.
+          Fake goods arrive in copied labels, and sometimes in real packaging collected and refilled or repacked.
+          Checking the outside of a pack proves little. VerifyChain gives each unit its own code, and where your
+          packaging allows it, a second code hidden inside that a counterfeiter cannot reuse without opening the
+          product.
         </p>
       </div>
     </section>
@@ -41,8 +42,8 @@ export function HowItWorks() {
     >
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-24">
         <SectionHeading id="how-heading" eyebrow="How a check works" title="Two ways to protect a product">
-          You choose the mode for each product when you add it. Shoppers use their normal phone camera and browser for
-          both.
+          You choose the protection for each product when you add it, to fit its packaging. Shoppers use their normal
+          phone camera and browser for both.
         </SectionHeading>
 
         <div className="mt-12 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
@@ -60,16 +61,16 @@ export function HowItWorks() {
 function ModeTwoCodes() {
   const steps = [
     {
-      title: "Scan the label",
-      body: `The shopper scans the QR code on the bottle and taps Verify. The phone remembers that bottle for ${BOTTLE_MINUTES} minutes.`,
+      title: "Scan the outer code",
+      body: `The shopper scans the QR code on the outside of the pack and taps Verify. The phone remembers that unit for ${BOTTLE_MINUTES} minutes.`,
     },
     {
-      title: "Open it and scan the cap",
-      body: "After opening, they scan the code printed inside the cap and tap Confirm. The cap is checked against that bottle.",
+      title: "Open it and scan the hidden code",
+      body: "After opening, they scan the hidden code and tap Confirm. Your scan page tells them where to find it, for example inside the cap or under the seal. The hidden code is checked against that unit.",
     },
     {
       title: "Read the answer",
-      body: "Genuine and opened for the first time, opened before, or a cap from a different bottle.",
+      body: "Genuine and checked for the first time, opened before, or a hidden code from a different unit.",
     },
   ]
   return (
@@ -79,15 +80,16 @@ function ModeTwoCodes() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white dark:bg-brand-500 dark:text-gray-950">
             <Layers className="h-5 w-5" aria-hidden="true" />
           </span>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Label and cap</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Two-code protection</h3>
         </div>
         <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300">
-          Recommended for anything with a cap
+          Strongest, for products that are opened
         </span>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-        For bottles, jars and spirits. One code on the label, a second hidden inside the cap. Catches copied labels,
-        refills and swapped caps.
+        A visible code on the outside and a hidden code your customer only reaches after opening: inside a cap, lid,
+        box flap or seal. Catches copied labels and reused packaging. Fits bottles, jars, cartons, boxes, sealed tubs
+        and products under a tamper seal.
       </p>
       <ol className="mt-6 space-y-5">
         {steps.map((s, i) => (
@@ -113,11 +115,14 @@ function ModeOneCode() {
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
           <Package className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Single code</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Single-code protection</h3>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-        For cans, sachets, cartons and pouches, where there is no cap to hide a second code in. The code can be confirmed
-        once.
+        One code per unit, for sachets, cans, pouches, bags and wrappers. One scan, and the code can be confirmed once.
+      </p>
+      <p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+        For extra protection, print the code under a scratch-off panel or across the seal, so it cannot be read before
+        the product is bought.
       </p>
       <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
         <p className="font-semibold">What a single code cannot do</p>
@@ -128,7 +133,7 @@ function ModeOneCode() {
         </p>
       </div>
       <p className="mt-auto pt-6 text-sm font-medium text-gray-900 dark:text-white">
-        If your product has a cap, use label and cap.
+        If your customer can only reach a second code by opening the product, use two codes.
       </p>
     </article>
   )
@@ -141,18 +146,18 @@ function CrateBand() {
         {[0, 1, 2, 3, 4].map((i) => (
           <span
             key={i}
-            className="flex h-12 w-9 items-end justify-center rounded-t-xl rounded-b-md border border-white/15 bg-brand-500/20 pb-1.5"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-brand-500/20"
           >
-            <span className="h-1.5 w-4 rounded-full bg-brand-300/80" />
+            <span className="h-3 w-3 rounded-sm border border-brand-300/80" />
           </span>
         ))}
       </div>
       <div>
-        <h3 className="text-lg font-semibold">Checking a whole crate</h3>
+        <h3 className="text-lg font-semibold">Checking several units at once</h3>
         <p className="mt-1.5 max-w-[70ch] text-sm leading-relaxed text-gray-300">
-          A retailer or shopper can scan the labels of up to {MAX_RECENT_BOTTLES} bottles first, then open them and scan
-          the caps in any order. Each cap is matched to its own bottle, as long as that bottle was scanned in the last{" "}
-          {BOTTLE_MINUTES} minutes.
+          A retailer or shopper can scan the outer codes of up to {MAX_RECENT_BOTTLES} units first, then open them and
+          scan the hidden codes in any order. Each hidden code is matched to its own unit, as long as that unit was
+          scanned in the last {BOTTLE_MINUTES} minutes.
         </p>
       </div>
     </div>
@@ -165,19 +170,19 @@ function Results() {
       icon: CheckCircle2,
       tone: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-100",
       title: "Genuine",
-      body: "The code is real and this is its first check. For two codes, the cap belongs to this bottle and was sealed.",
+      body: "The code is real and this is its first check. For two codes, the hidden code belongs to this unit and had not been used.",
     },
     {
       icon: TriangleAlert,
       tone: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100",
       title: "Checked before",
-      body: "This code or cap was scanned earlier, with the time shown. A product you just opened may have been refilled.",
+      body: "This code was scanned earlier, with the time shown. A product you just opened may have been refilled or repacked.",
     },
     {
       icon: XCircle,
       tone: "border-red-200 bg-red-50 text-red-900 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-100",
       title: "Do not use",
-      body: "The cap is from another bottle, the code was altered, or it was flagged. The scan is reported to the brand.",
+      body: "The hidden code is from another unit, the code was altered, or it was flagged. The scan is reported to the brand.",
     },
   ]
   return (
@@ -216,7 +221,7 @@ export function Safeguards() {
     {
       icon: Lock,
       title: "Only one first opening",
-      body: "The first-open check is atomic. Two people scanning the same cap at the same moment cannot both be told it is genuine.",
+      body: "The first-open check is atomic. Two people scanning the same hidden code at the same moment cannot both be told it is genuine.",
     },
     {
       icon: Smartphone,

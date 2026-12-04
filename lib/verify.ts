@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import type { ScanMeta } from "@/lib/verify-cap"
 import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
+import { engineCopy, shopperTerms, type ShopperPackaging } from "@/lib/verify-copy"
 
 type VerifyInput = {
   serialId: string
@@ -16,6 +17,8 @@ export type VerifyResult =
       productName: string
       topCode: string
       authMode: "PAIRED"
+      // Lets the scan page word step 2 for this product's packaging
+      packaging: ShopperPackaging
     }
   | {
       status: "GENUINE_SINGLE"
@@ -69,20 +72,23 @@ export async function verifyBottle(
   if (!bottle) {
     return {
       status: "NOT_FOUND",
-      message:
-        "We could not find this code in our records. The product may not be genuine.",
+      message: engineCopy.outerNotFound,
     }
   }
 
   if (bottle.status === "FLAGGED") {
     return {
       status: "FLAGGED",
-      message:
-        "This product has been flagged as suspicious. Do not use it, and keep the packaging if you can.",
+      message: engineCopy.outerFlagged,
     }
   }
 
   const authMode = bottle.batch.product?.authMode ?? "PAIRED"
+  const packaging: ShopperPackaging = {
+    packagingType: bottle.batch.product?.packagingType ?? null,
+    hiddenCodeHint: bottle.batch.product?.hiddenCodeHint ?? null,
+  }
+  const terms = shopperTerms(packaging)
 
   // When the product was first verified. updatedAt is not used because it
   // moves on any later status change, such as being flagged. For a paired
@@ -123,8 +129,7 @@ export async function verifyBottle(
     if (claim.count === 0) {
       return {
         status: "ALREADY_VERIFIED",
-        message:
-          "This code has already been used to verify a product. If you have just opened this pack, it may not be genuine.",
+        message: engineCopy.singleAlreadyUsed(terms),
         firstScan: firstVerifiedAt,
         authMode: "SINGLE",
       }
@@ -132,12 +137,7 @@ export async function verifyBottle(
 
     return {
       status: "GENUINE_SINGLE",
-      // Say only what one code can prove: the code was issued by the
-      // manufacturer and has not been checked before. A copy of the code,
-      // scanned first, would get this same answer.
-      message: `This is a real ${
-        bottle.batch.product?.name ?? "product"
-      } code, and this is the first time it has been checked.`,
+      message: engineCopy.singleGenuine(bottle.batch.product?.name ?? "product"),
       productName: bottle.batch.product?.name ?? "Unknown Product",
       authMode: "SINGLE",
       openedAt: new Date(),
@@ -150,8 +150,7 @@ export async function verifyBottle(
   if (bottle.cap && bottle.cap.status === "FLAGGED") {
     return {
       status: "FLAGGED",
-      message:
-        "The hidden code on this product has been flagged as suspicious. Do not use it.",
+      message: engineCopy.hiddenFlaggedFromOuter,
     }
   }
 
@@ -163,8 +162,7 @@ export async function verifyBottle(
   if (bottle.status === "OPENED") {
     return {
       status: "ALREADY_VERIFIED",
-      message:
-        "This bottle has already been opened and checked. If you bought it sealed, it may not be genuine.",
+      message: engineCopy.pairedAlreadyChecked,
       firstScan: firstVerifiedAt,
       authMode: "PAIRED",
     }
@@ -205,8 +203,7 @@ export async function verifyBottle(
 
     return {
       status: "CAP_ALREADY_OPENED",
-      message:
-        "The hidden code inside this product has already been scanned, so it has been opened before. It may have been refilled or repacked. Do not use it.",
+      message: engineCopy.hiddenOpenedBeforeOuter,
       capOpenedAt: bottle.cap.openedAt ?? new Date(),
       authMode: "PAIRED",
     }
@@ -231,11 +228,10 @@ export async function verifyBottle(
   // Normal paired flow: ask for the cap scan
   return {
     status: "PROMPT_CAP",
-    message: `Bottle found: ${
-      bottle.batch.product?.name ?? "Unknown product"
-    }. Open it and scan the code inside the cap to finish the check.`,
+    message: engineCopy.promptHidden(bottle.batch.product?.name ?? "Unknown product", terms),
     productName: bottle.batch.product?.name ?? "Unknown Product",
     topCode: bottle.cap?.topCode ?? "",
     authMode: "PAIRED",
+    packaging,
   }
 }

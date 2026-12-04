@@ -19,11 +19,11 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "VerifyChain Africa | Product authentication for manufacturers",
+    default: "VerifyChain Africa | Product authentication for brands and manufacturers",
     template: "%s | VerifyChain Africa",
   },
   description:
-    "VerifyChain Africa gives every bottle and pack a unique, signed QR identity. Shoppers check a product in their phone browser in seconds, and manufacturers see where fakes and refills turn up.",
+    "VerifyChain gives every unit you make a unique, signed QR code. Shoppers check it in their phone browser in seconds, and you see where counterfeits and reused packaging turn up.",
   applicationName: "VerifyChain Africa",
 }
 

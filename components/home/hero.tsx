@@ -16,14 +16,14 @@ export function Hero() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-16 pt-14 sm:px-6 md:pb-24 md:pt-20 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="vc-rise">
           <p className="text-sm font-medium text-brand-700 dark:text-brand-400">
-            Product authentication for manufacturers in Nigeria
+            Product authentication for brands and manufacturers in Nigeria
           </p>
           <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight text-gray-900 sm:text-5xl xl:text-[3.6rem] dark:text-white">
-            Proof of authenticity on every bottle.
+            Let your customers prove your product is genuine.
           </h1>
           <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-            Signed QR codes on every unit, a second code inside the cap, and alerts that show where fakes and refills
-            appear.
+            Every unit gets its own signed QR code. Shoppers check it with their phone camera in seconds, with no app. You
+            see where fakes, copies and reused packaging turn up.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link href="/login" className={`${buttonPrimary} px-5 py-3 active:scale-[0.98]`}>
@@ -58,9 +58,9 @@ function HeroVisual() {
             <ResultCard
               tone="good"
               title="Genuine product"
-              message="This Premium Malt 33cl is genuine. This is the first time the cap has been opened."
+              message="This Shea Butter Body Cream 250ml is genuine. This is the first time its hidden code has been checked."
               details={[
-                { label: "Bottle and cap", value: "Matched" },
+                { label: "Outer and hidden code", value: "Matched" },
                 { label: "Checked", value: "Today, 14:32" },
               ]}
             />
@@ -75,7 +75,7 @@ function HeroVisual() {
           Impossible travel
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-          One bottle scanned in Lagos and in Kano, 40 minutes apart.
+          One unit scanned in Lagos and in Kano, 40 minutes apart.
         </p>
         <p className="mt-2 text-[11px] text-gray-400">Example alert in your dashboard</p>
       </div>
@@ -87,6 +87,7 @@ function HeroVisual() {
 // other people who land here.
 export function AudienceStrip() {
   const routes = [
+    { href: "#who-its-for", label: "Brands" },
     { href: "#manufacturers", label: "Manufacturers" },
     { href: "#people", label: "Regulators" },
     { href: "#api", label: "Developers" },
@@ -98,7 +99,7 @@ export function AudienceStrip() {
           <ScanLine className="mt-0.5 h-5 w-5 shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" />
           <span>
             <span className="font-semibold text-gray-900 dark:text-white">Checking something you bought?</span> Point
-            your phone camera at the QR code on the label and tap the link. No app or account needed.
+            your phone camera at the VerifyChain QR code on the pack and tap the link. No app or account needed.
           </span>
         </p>
         <nav aria-label="Jump to" className="flex flex-wrap gap-2 text-sm">

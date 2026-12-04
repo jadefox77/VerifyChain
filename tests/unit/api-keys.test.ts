@@ -101,9 +101,9 @@ describe("public statuses", () => {
 
   it("maps bottle results", () => {
     expect(bottleToApi({ status: "GENUINE_SINGLE", message: "m", productName: "P", authMode: "SINGLE", openedAt: at }).status).toBe("authentic")
-    const prompt = bottleToApi({ status: "PROMPT_CAP", message: "m", productName: "P", topCode: "ABC123", authMode: "PAIRED" })
+    const prompt = bottleToApi({ status: "PROMPT_CAP", message: "m", productName: "P", topCode: "ABC123", authMode: "PAIRED", packaging: { packagingType: null, hiddenCodeHint: null } })
     expect(prompt.status).toBe("scan_cap")
-    expect(prompt.next_step).toEqual({ action: "scan_cap", top_code: "ABC123" })
+    expect(prompt.next_step).toEqual({ action: "scan_cap", top_code: "ABC123", hidden_code_location: "inside the pack" })
     expect(bottleToApi({ status: "ALREADY_VERIFIED", message: "m", firstScan: at, authMode: "SINGLE" }).check.first_checked_at).toBe(at.toISOString())
     expect(bottleToApi({ status: "CAP_ALREADY_OPENED", message: "m", capOpenedAt: at, authMode: "PAIRED" }).check.reason).toBe("cap_opened_before_label")
     expect(bottleToApi({ status: "NOT_FOUND", message: "m" }).status).toBe("not_found")

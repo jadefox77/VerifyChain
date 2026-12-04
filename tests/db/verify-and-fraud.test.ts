@@ -15,6 +15,26 @@ describe.skipIf(!TEST_DB)("verification and fraud rules (database)", () => {
     await prisma.$disconnect()
   })
 
+  it("words the hidden code step from the product's packaging and hint", async () => {
+    const { manufacturer } = await makeManufacturer()
+    const { product } = await makeBottle(manufacturer.id, { authMode: "PAIRED", serialId: "BOXHINT1", withCap: "CAPBOXHINT1XXXXX" })
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { packagingType: "box_carton", hiddenCodeHint: "inside the box flap" },
+    })
+
+    const r = await verifyBottle({ serialId: "BOXHINT1" })
+    expect(r.status).toBe("PROMPT_CAP")
+    if (r.status !== "PROMPT_CAP") return
+    expect(r.packaging).toEqual({ packagingType: "box_carton", hiddenCodeHint: "inside the box flap" })
+    expect(r.message).toContain("scan the hidden code inside the box flap")
+    expect(r.message).not.toMatch(/bottle|cap/i)
+
+    const cap = await verifyCapDetailed({ hiddenSerialId: "CAPBOXHINT1XXXXX", bottleSerialIds: ["BOXHINT1"] })
+    expect(cap.result.status).toBe("GENUINE")
+    expect(cap.result.message).not.toMatch(/bottle|\bcap\b/i)
+  })
+
   it("accepts a cap that belongs to any bottle scanned recently, as with a crate", async () => {
     const { manufacturer } = await makeManufacturer()
     await makeBottle(manufacturer.id, { authMode: "PAIRED", serialId: "CRATE1", withCap: "CAPCRATE1XXXXXXX" })

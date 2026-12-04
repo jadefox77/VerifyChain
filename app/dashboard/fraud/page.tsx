@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { card, cardHeader, cardTitle } from "@/lib/ui"
 import { formatDate } from "@/lib/format"
+import { flagReasonLabel } from "@/lib/alerts"
 
 export const metadata: Metadata = { title: "Fraud alerts" }
 
@@ -214,7 +215,7 @@ export default async function FraudPage() {
                   <p className="text-sm font-medium text-gray-900 dark:text-white">
                     {log.bottle?.batch?.product?.name ?? "Unknown product"}
                   </p>
-                  <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">{log.flagReason}</p>
+                  <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">{flagReasonLabel(log.flagReason)}</p>
                   {log.lat != null && log.lng != null && (
                     <p className="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">
                       {log.lat.toFixed(4)}, {log.lng.toFixed(4)}
@@ -254,7 +255,7 @@ export default async function FraudPage() {
                     <p className="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">
                       {formatSerialId(log.bottle.serialId)} · {log.scanLayer === "CAP" ? "Cap" : "Label"}
                     </p>
-                    <p className="mt-1 text-sm text-red-700 dark:text-red-300">{log.flagReason ?? "Repeat scan"}</p>
+                    <p className="mt-1 text-sm text-red-700 dark:text-red-300">{flagReasonLabel(log.flagReason) ?? "Repeat scan"}</p>
                   </div>
                   <p className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{formatDate(log.scannedAt, true)}</p>
                 </li>

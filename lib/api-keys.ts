@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import type { VerifyResult } from "@/lib/verify"
 import type { CapVerifyResult } from "@/lib/verify-cap"
+import { engineCopy, shopperTerms } from "@/lib/verify-copy"
 
 // Rules for the verification API: key format and hashing, allowed domains,
 // reading the scanned code, and turning engine results into the public
@@ -146,15 +147,14 @@ export type ApiVerification = {
     outside_target_region: boolean
   }
   next_step:
-    | { action: "scan_cap"; top_code: string | null }
+    | { action: "scan_cap"; top_code: string | null; hidden_code_location: string }
     | { action: "scan_bottle" }
     | null
 }
 
-export const INVALID_MESSAGE =
-  "This code is not valid. It may have been altered, or the product may not be genuine."
+export const INVALID_MESSAGE = engineCopy.invalidCode
 
-const NOT_FOUND_MESSAGE = "We could not find this code in our records. The product may not be genuine."
+const NOT_FOUND_MESSAGE = engineCopy.outerNotFound
 
 const base = (layer: "bottle" | "cap"): ApiVerification["check"] => ({
   layer,
@@ -195,7 +195,12 @@ export function bottleToApi(r: VerifyResult): ApiVerification {
         message: r.message,
         product: { name: r.productName },
         check: { ...check, auth_mode: "paired" },
-        next_step: { action: "scan_cap", top_code: r.topCode || null },
+        next_step: {
+          action: "scan_cap",
+          top_code: r.topCode || null,
+          // Where the shopper finds the hidden code, e.g. "under the foil seal"
+          hidden_code_location: shopperTerms(r.packaging).where,
+        },
       }
     case "ALREADY_VERIFIED":
       return {

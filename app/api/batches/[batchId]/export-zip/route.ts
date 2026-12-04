@@ -5,6 +5,8 @@ import QRCode from "qrcode"
 import JSZip from "jszip"
 import { makeBatchZipName } from "@/lib/batch-naming"
 import { buildVerifyUrl, buildCapVerifyUrl, buildUnpairedCapVerifyUrl } from "@/lib/serial"
+import { packagingLabel } from "@/lib/packaging"
+import { shopperTerms } from "@/lib/verify-copy"
 
 export async function GET(
   req: NextRequest,
@@ -25,7 +27,7 @@ export async function GET(
     include: {
       product: true,
       bottles: {
-        include: { cap: true }, 
+        include: { cap: true },
       },
     },
   })
@@ -44,123 +46,106 @@ export async function GET(
   )
 
   const zip = new JSZip()
+  const qrPng = (url: string) =>
+    QRCode.toBuffer(url, { errorCorrectionLevel: "H", width: 400, margin: 2 })
+
+  // Wording for the printer and the packing line, based on the product's
+  // packaging and hidden code hint.
+  const terms = shopperTerms({
+    packagingType: batch.product?.packagingType ?? null,
+    hiddenCodeHint: batch.product?.hiddenCodeHint ?? null,
+  })
+  const packaging = packagingLabel(batch.product?.packagingType) ?? "Not set"
 
   if (authMode === "SINGLE") {
-    const folder = zip.folder("product-qr")!
+    const folder = zip.folder("unit-codes")!
     for (const bottle of batch.bottles) {
-      const url = buildVerifyUrl(bottle.serialId)
-      const qr = await QRCode.toBuffer(url, {
-        errorCorrectionLevel: "H",
-        width: 400,
-        margin: 2,
-      })
-      folder.file(`PRODUCT_${bottle.serialId}.png`, qr)
+      folder.file(`UNIT_${bottle.serialId}.png`, await qrPng(buildVerifyUrl(bottle.serialId)))
     }
   } else if (generationMode === "UNPAIRED") {
-    const bottleFolder = zip.folder("bottle-qr")!
-    const capFolder = zip.folder("cap-qr")!
+    const outerFolder = zip.folder("outer-codes")!
+    const hiddenFolder = zip.folder("hidden-codes")!
 
     for (const bottle of batch.bottles) {
-      const url = buildVerifyUrl(bottle.serialId)
-      const qr = await QRCode.toBuffer(url, {
-        errorCorrectionLevel: "H",
-        width: 400,
-        margin: 2,
-      })
-      bottleFolder.file(`BOTTLE_${bottle.serialId}.png`, qr)
+      outerFolder.file(`UNIT_${bottle.serialId}.png`, await qrPng(buildVerifyUrl(bottle.serialId)))
     }
 
     const unpairedCaps = await prisma.cap.findMany({
-      where: {
-  batchId: batch.id,
-  bottleId: { equals: null },
-},
-      select: {
-        topCode: true,
-        hiddenSerialId: true,
-      },
+      where: { batchId: batch.id, bottleId: { equals: null } },
+      select: { topCode: true, hiddenSerialId: true },
     })
 
     for (const cap of unpairedCaps) {
-      const url = buildUnpairedCapVerifyUrl(cap.hiddenSerialId)
-      const qr = await QRCode.toBuffer(url, {
-        errorCorrectionLevel: "H",
-        width: 400,
-        margin: 2,
-      })
-      capFolder.file(`CAP_${cap.hiddenSerialId}.png`, qr)
+      hiddenFolder.file(
+        `HIDDEN_${cap.hiddenSerialId}.png`,
+        await qrPng(buildUnpairedCapVerifyUrl(cap.hiddenSerialId))
+      )
     }
   } else {
-    const bottleFolder = zip.folder("bottle-qr")!
-    const capFolder = zip.folder("cap-qr")!
+    const outerFolder = zip.folder("outer-codes")!
+    const hiddenFolder = zip.folder("hidden-codes")!
 
     for (const bottle of batch.bottles) {
-      const bottleUrl = buildVerifyUrl(bottle.serialId)
-      const bottleQr = await QRCode.toBuffer(bottleUrl, {
-        errorCorrectionLevel: "H",
-        width: 400,
-        margin: 2,
-      })
-      bottleFolder.file(`BOTTLE_${bottle.serialId}.png`, bottleQr)
-
-      
-   if (bottle.cap) {
-  const capUrl = buildCapVerifyUrl(
-    bottle.cap.hiddenSerialId,
-    bottle.serialId
-  )
-  const capQr = await QRCode.toBuffer(capUrl, {
-    errorCorrectionLevel: "H",
-    width: 400,
-    margin: 2,
-  })
-  capFolder.file(`CAP_${bottle.cap.hiddenSerialId}.png`, capQr)
-}
+      outerFolder.file(`UNIT_${bottle.serialId}.png`, await qrPng(buildVerifyUrl(bottle.serialId)))
+      if (bottle.cap) {
+        hiddenFolder.file(
+          `HIDDEN_${bottle.cap.hiddenSerialId}.png`,
+          await qrPng(buildCapVerifyUrl(bottle.cap.hiddenSerialId, bottle.serialId))
+        )
+      }
     }
   }
 
   const readmeLines = [
     `VerifyChain Africa batch export`,
-    `═══════════════════════════════════`,
+    `===================================`,
     `Manufacturer : ${manufacturer.companyName}`,
     `Product      : ${productName}`,
-    `Batch Code   : ${batch.batchCode}`,
-    `Auth Mode    : ${authMode}`,
-    `Generation   : ${generationMode}`,
+    `Packaging    : ${packaging}`,
+    `Batch code   : ${batch.batchCode}`,
+    `Protection   : ${authMode === "SINGLE" ? "Single code" : "Two codes (outer and hidden)"}`,
+    ...(authMode === "SINGLE"
+      ? []
+      : [`Linking      : ${generationMode === "UNPAIRED" ? "Linked on your line" : "Linked now"}`]),
     `Units        : ${batch.bottles.length}`,
     `Region       : ${batch.targetRegion ?? "Not specified"}`,
     `Generated    : ${new Date().toISOString()}`,
     ``,
     authMode === "SINGLE"
       ? [
-          `SINGLE MODE INSTRUCTIONS`,
-          `────────────────────────`,
-          `Each QR in /product-qr/ goes on one unit of packaging.`,
-          `Shoppers scan one code. There is no cap code.`,
+          `SINGLE-CODE INSTRUCTIONS`,
+          `------------------------`,
+          `/unit-codes/   One QR per unit. Print each on one ${terms.unit}.`,
+          `Shoppers scan one code. There is no hidden code.`,
+          ``,
+          `For extra protection, print the code under a scratch-off`,
+          `panel or across the seal, so it cannot be read or copied`,
+          `before the product is bought.`,
         ].join("\n")
       : generationMode === "UNPAIRED"
       ? [
-          `UNPAIRED MODE INSTRUCTIONS`,
-          `──────────────────────────`,
-          `/bottle-qr/   Print on bottle labels`,
-          `/cap-qr/      Print inside caps`,
+          `LINKED ON YOUR LINE: INSTRUCTIONS`,
+          `---------------------------------`,
+          `/outer-codes/    Print on the outside of each ${terms.unit} (shoppers scan it first)`,
+          `/hidden-codes/   Print where shoppers only see it after opening: ${terms.where}`,
           ``,
-          `IMPORTANT: Bottle and cap QRs are NOT pre-matched.`,
-          `Pairing must be recorded on the production line by a`,
+          `IMPORTANT: outer and hidden codes are NOT linked yet.`,
+          `Each unit must be linked on the production line by a`,
           `scanner using your company's factory key (dashboard,`,
           `Line scanners) and POST /api/factory/pairing.`,
-          `VerifyChain staff can also record pairings by hand.`,
+          `VerifyChain staff can also record links by hand.`,
           ``,
-          `Until a bottle is paired with a cap, shoppers who scan`,
-          `either code are told the product is not activated yet.`,
+          `Until a unit is linked, shoppers who scan either code`,
+          `are told the product is not activated yet.`,
         ].join("\n")
       : [
-          `PRE-PAIRED MODE INSTRUCTIONS`,
-          `────────────────────────────`,
-          `/bottle-qr/   Print on the bottle label (visible to shoppers)`,
-          `/cap-qr/      Print inside the cap (hidden until opened)`,
-          `Each BOTTLE_xxx.png is pre-matched to its CAP_xxx.png.`,
-          `Do not mix QR codes across units.`,
+          `LINKED NOW: INSTRUCTIONS`,
+          `------------------------`,
+          `/outer-codes/    Print on the outside of each ${terms.unit} (shoppers scan it first)`,
+          `/hidden-codes/   Print where shoppers only see it after opening: ${terms.where}`,
+          `Each UNIT_xxx.png is already linked to one HIDDEN_xxx.png.`,
+          `The CSV export lists which hidden code goes with which unit.`,
+          `Keep each pair on the same unit. Do not mix codes across units.`,
         ].join("\n"),
   ]
 

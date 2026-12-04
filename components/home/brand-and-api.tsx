@@ -44,13 +44,13 @@ export function BrandPages() {
               <ResultCard
                 tone="good"
                 title="Genuine product"
-                message="This Orange Drink 50cl is genuine. This is the first time the cap has been opened."
-                details={[{ label: "Product", value: "Orange Drink 50cl" }]}
+                message="This Paracetamol 500mg Tablets (pack of 24) is genuine. This is the first time its hidden code has been checked."
+                details={[{ label: "Product", value: "Paracetamol 500mg Tablets (pack of 24)" }]}
               />
               <ProductCard
                 product={{
-                  name: "Orange Drink 50cl",
-                  category: "Soft drinks",
+                  name: "Paracetamol 500mg Tablets (pack of 24)",
+                  category: "Medicine",
                   description: "Your product description appears here.",
                   imageUrl: null,
                 }}
@@ -95,8 +95,8 @@ export function DeveloperApi() {
   const response = `{
   "object": "verification",
   "status": "authentic",
-  "message": "This Premium Malt 60cl is genuine. ...",
-  "product": { "name": "Premium Malt 60cl" },
+  "message": "This Shea Butter Body Cream 250ml is genuine. ...",
+  "product": { "name": "Shea Butter Body Cream 250ml" },
   "check": { "layer": "cap", "auth_mode": "paired",
              "first_check": true },
   "request_id": "req_..."
@@ -107,7 +107,7 @@ export function DeveloperApi() {
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-24">
         <SectionHeading id="api-heading" title="Run the same check inside your own app">
           Check your codes from your website or app and show the result in your own design. API checks go through the
-          same engine as our scan pages, so they count toward first-open and refill detection and are seen by the same
+          same engine as our scan pages, so they count toward first-check and reused-packaging detection and are seen by the same
           fraud rules. A key can only check your own products.
         </SectionHeading>
 

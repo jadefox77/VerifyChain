@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { CheckCircle2, CircleHelp, Clock, TriangleAlert, XCircle } from "lucide-react"
+import { screenCopy } from "@/lib/verify-copy"
 
 export type ResultTone = "good" | "warn" | "bad" | "neutral" | "wait"
 
@@ -94,9 +95,9 @@ export function WhatToDo() {
     <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
       <p className="font-medium text-gray-900 dark:text-white">What you can do</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Do not use this product.</li>
-        <li>Keep the product, its packaging and your receipt if you have them.</li>
-        <li>Tell the seller, and contact the brand using the details on the pack.</li>
+        {screenCopy.whatToDo.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
       </ul>
     </div>
   )

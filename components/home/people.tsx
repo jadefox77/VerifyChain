@@ -58,7 +58,7 @@ function RoleGroup({ title, rows }: { title: string; rows: { title: string; body
 export function Onboarding() {
   const stages = [
     { title: "Apply", body: "Sign in and tell us about your company, products and production lines." },
-    { title: "Compliance review", body: "We check your CAC registration, and product approvals such as NAFDAC where they apply." },
+    { title: "Compliance review", body: "We check your company registration and, where your products need them, your regulatory approvals (for example NAFDAC or SON)." },
     { title: "Integration", body: "We set up your account and, if needed, factory scanner access." },
     { title: "Pilot batch", body: "A test batch confirms printing and scanning work on your line." },
     { title: "Production", body: "Your dashboard opens and you can serialise every run." },
@@ -105,8 +105,16 @@ export function Faq() {
       a: "No. They point their normal phone camera at the QR code and the check opens in the browser. No account is needed.",
     },
     {
+      q: "Does it work for my product?",
+      a: "If each unit is sealed or packed, yes. Products that are opened can use two codes, one hidden inside. Others use one code per unit. Tell us your packaging during sign-up and we will recommend a setup. Products that people check more than once, such as clothing, shoes and electronics, need a verification mode we are still building, so we do not take them live yet.",
+    },
+    {
       q: "Should my product use one code or two?",
-      a: "Use two codes, one on the label and one inside the cap, whenever the product has a cap. A single code suits cans, sachets, cartons and pouches, but it cannot tell a copy from the original if the copy is checked first.",
+      a: "Use two codes whenever your customer can only reach a second code by opening the product: inside a cap, lid or box flap, or under a seal. A single code suits sachets, cans, pouches, bags and wrappers, but it cannot tell a copy from the original if the copy is checked first. Printing it under a scratch-off panel or across the seal makes copying harder.",
+    },
+    {
+      q: "Do we need NAFDAC registration?",
+      a: "Only if your products need it by law. We check your company registration for every business, and product approvals where they apply.",
     },
     {
       q: "What happens when a product fails a check?",

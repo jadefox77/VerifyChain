@@ -1,20 +1,24 @@
 # VerifyChain Africa
 
-Anti-counterfeit verification for bottled and packaged products in Nigeria.
+Product authentication for packaged goods made and sold in Nigeria: drinks, food, cosmetics, pharmaceutical, household and agro-processed products.
 
-Every unit gets a unique digital identity. Consumers scan a QR code with their phone camera and get an answer in the browser in seconds: genuine, already opened, or possibly refilled. Manufacturers and regulators get a dashboard of scans and fraud alerts.
+Every unit gets a unique, signed QR code. Shoppers scan it with their phone camera and get an answer in the browser in seconds: genuine, already checked, or possibly refilled or repacked. Brands and regulators get a dashboard of scans and fraud alerts.
 
 ## How verification works
 
-**Paired mode** (bottles, jars, spirits) uses two QR codes per unit:
+**Two-code protection** (`AuthMode.PAIRED`) is for products that are opened. Each unit has two QR codes:
 
-1. **Bottle label QR.** The consumer scans it and taps *Verify*. The bottle's identity is confirmed and remembered on that phone for 10 minutes.
-2. **Hidden cap QR.** It is printed inside the cap, so it can only be seen once the bottle is opened. The consumer scans it and taps *Confirm*. The cap is checked against the bottle scanned in step 1:
-   - **Cap matches and is still sealed:** genuine, first opening confirmed.
-   - **Cap already opened:** warning, and the cap is flagged.
-   - **Cap belongs to a different bottle:** identity mismatch, possible refill, and both are flagged.
+1. **Outer code.** On the outside of the pack. The shopper scans it and taps *Verify*. The unit is confirmed and remembered on that phone for 10 minutes.
+2. **Hidden code.** Printed where it can only be seen after opening: inside a cap, lid or box flap, or under a seal. Each product stores its packaging and a "where is the hidden code" hint, and the scan page uses them in its instructions. The shopper scans it and taps *Confirm*. The hidden code is checked against the unit scanned in step 1:
+   - **Matches and not used before:** genuine, first check confirmed.
+   - **Used before:** warning, and the hidden code is flagged (unless the same shopper is re-checking within 24 hours).
+   - **Belongs to a different unit:** the shopper is asked to scan the unit they opened. A repeat mismatch from the same phone flags the hidden code.
 
-**Single mode** (cans, sachets, cartons) uses one QR code that can be verified as genuine only once.
+**Single-code protection** (`AuthMode.SINGLE`) is for sachets, cans, pouches, bags and wrappers. One QR code per unit that can be verified as genuine once. Printing it under a scratch-off panel or across the seal makes it harder to copy.
+
+Products checked more than once by different people (clothing, footwear, electronics) are not served yet. They need a re-checkable mode.
+
+In the database and the API, `Bottle` means a unit and its outer code, and `Cap` means its hidden code. The names are historical and are not shown to brands or shoppers. Shopper wording lives in `lib/verify-copy.ts`.
 
 Nothing is recorded until the consumer taps the button. Link previews, crawlers and browser prefetching can't mark a product as opened. The first-open check is atomic, so two simultaneous scans can't both be told a product is genuine.
 
@@ -37,7 +41,7 @@ Location is optional. The consumer's phone asks for permission when they tap *Ve
 
 - **Manufacturer portal:** onboarding, products, batch generation, QR export as a ZIP, scan logs, fraud alerts, billing plans.
 - **Admin portal:** a manufacturer onboarding pipeline (review → compliance → integration → pilot → production), a fraud map, alerts, users and roles, and regulatory exports.
-- **Factory integration:** production-line scanners pair caps to bottles through an HMAC-authenticated API (`POST /api/factory/pairing`).
+- **Factory integration:** production-line scanners link hidden codes to outer codes through an HMAC-authenticated API with per-company factory keys (`POST /api/factory/pairing`).
 - **Roles:** super admin, manufacturer admin, factory operator, fraud analyst, regulatory observer (read-only, scoped), distributor manager, support. Access is enforced in `proxy.ts`.
 
 ## Stack

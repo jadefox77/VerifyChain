@@ -68,7 +68,7 @@ export default async function LineScannersPage({
     <div className="space-y-6">
       <PageHeader
         title="Line scanners"
-        description={"Connect a scanner on your production line so it can link bottle and cap codes for batches made with \"Matched on the production line\". Each key only works for your own products."}
+        description={"Connect a scanner on your production line so it can link outer and hidden codes for batches made with \"Linked on your line\". Each key only works for your own products."}
       />
 
       {!configured && (
@@ -192,7 +192,7 @@ export default async function LineScannersPage({
         </div>
         <div className="space-y-3 p-5 text-sm text-gray-700 dark:text-gray-300">
           <p>
-            For each unit, the scanner reads the bottle label code and the hidden code inside the cap, and sends them to{" "}
+            For each unit, the scanner reads the outer code and the hidden code, and sends them to{" "}
             <code className="font-mono text-xs">POST {base}/api/factory/pairing</code>.
           </p>
           <p>
@@ -207,9 +207,9 @@ export default async function LineScannersPage({
 const crypto = require('crypto')
 
 const body = JSON.stringify({
-  bottleSerialId: 'K7L9PQ2X4MNA',      // code on the bottle label QR
-  hiddenSerialId: 'R8T2...',           // code on the QR inside the cap
-  topCapCode: 'X7P2A9',                // optional: code printed on top of the cap
+  bottleSerialId: 'K7L9PQ2X4MNA',      // outer code (the QR on the outside)
+  hiddenSerialId: 'R8T2...',           // hidden code (the QR reached by opening)
+  topCapCode: 'X7P2A9',                // optional: code printed on top of the closure
   lineId: 'LINE-2',                    // optional
 })
 const timestamp = String(Math.floor(Date.now() / 1000))
@@ -232,8 +232,8 @@ await fetch('${base}/api/factory/pairing', {
 })`}</pre>
           <p className={fieldHint}>
             A 200 response means the unit is linked and shoppers can now check it. Sending the same pairing again returns
-            200 with ALREADY_RECORDED. A 409 means the codes did not fit (for example a cap from another batch, or a bottle
-            that already has a cap) and an alert appears under Fraud alerts.
+            200 with ALREADY_RECORDED. A 409 means the codes did not fit (for example a hidden code from another batch, or a unit
+            that is already linked) and an alert appears under Fraud alerts.
           </p>
         </div>
       </section>

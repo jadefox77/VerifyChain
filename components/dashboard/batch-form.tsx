@@ -45,7 +45,7 @@ export function BatchForm({
           <option value="">Choose a product</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} ({p.authMode === "PAIRED" ? "label and cap" : "single code"})
+              {p.name} ({p.authMode === "PAIRED" ? "two codes" : "single code"})
             </option>
           ))}
         </select>
@@ -75,17 +75,17 @@ export function BatchForm({
 
       {isPaired ? (
         <fieldset className="space-y-2">
-          <legend className={fieldLabel}>How caps are matched to bottles</legend>
+          <legend className={fieldLabel}>How hidden codes are linked to outer codes</legend>
           {[
             {
               value: "PRE_PAIRED",
-              title: "Matched now",
-              body: "Each bottle code is linked to its cap code when the batch is created. Best when labels and caps are printed together.",
+              title: "Linked now",
+              body: "Each outer code is linked to its hidden code when the batch is made. Print them together.",
             },
             {
               value: "UNPAIRED",
-              title: "Matched on the production line",
-              body: "Bottle and cap codes are printed separately and linked later by your line scanner, using a factory key from Line scanners. Until a unit is linked, shoppers who scan it are told it is not activated yet.",
+              title: "Linked on your line",
+              body: "Print them separately and link them as you pack, with your line scanner and a factory key from Line scanners. Until a unit is linked, shoppers who scan it are told it is not activated yet.",
             },
           ].map((opt) => (
             <label
@@ -112,7 +112,7 @@ export function BatchForm({
 
       {selectedProduct && !isPaired && (
         <p className="rounded-lg bg-gray-50 px-3.5 py-3 text-sm text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">
-          This product uses one code per unit. Shoppers scan once and no cap code is needed.
+          This product uses one code per unit. Shoppers scan once and no hidden code is needed.
         </p>
       )}
 

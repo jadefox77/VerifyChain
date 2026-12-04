@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { NextRequest } from "next/server"
 import { makeCsvName } from "@/lib/batch-naming"
 import { buildVerifyUrl, buildCapVerifyUrl } from "@/lib/serial"
+import { packagingLabel } from "@/lib/packaging"
 
 export async function GET(
   req: NextRequest,
@@ -54,20 +55,20 @@ export async function GET(
       ? [
           "Type",
           "Unit #",
-          "Serial ID / Top Code",
-          "Hidden Serial ID",
+          "Outer Code ID / Top Code",
+          "Hidden Code ID",
           "QR Filename",
           "Status",
         ]
       : [
           "Unit #",
-          "Bottle Serial ID",
-          "Bottle QR URL",
-          "Bottle QR Filename",
-          "Top Cap Code",
-          "Hidden Serial ID",
-          "Cap QR URL",
-          "Cap QR Filename",
+          "Outer Code ID",
+          "Outer QR URL",
+          "Outer QR Filename",
+          "Top Code",
+          "Hidden Code ID",
+          "Hidden QR URL",
+          "Hidden QR Filename",
           "Status",
         ]
 
@@ -78,26 +79,23 @@ export async function GET(
       i + 1,
       bottle.serialId,
       buildVerifyUrl(bottle.serialId),
-      `PRODUCT_${bottle.serialId}.png`,
+      `UNIT_${bottle.serialId}.png`,
       bottle.status,
     ])
   } else if (generationMode === "UNPAIRED") {
     const bottleRows: (string | number)[][] = batch.bottles.map(
       (bottle, i) => [
-        "BOTTLE",
+        "OUTER",
         i + 1,
         bottle.serialId,
         "",
-        `BOTTLE_${bottle.serialId}.png`,
+        `UNIT_${bottle.serialId}.png`,
         bottle.status,
       ]
     )
 
     const unpairedCaps = await prisma.cap.findMany({
-     where: {
-  batchId: batch.id,
-  bottleId: { equals: null },
-},
+      where: { batchId: batch.id, bottleId: { equals: null } },
       select: {
         topCode: true,
         hiddenSerialId: true,
@@ -106,11 +104,11 @@ export async function GET(
     })
 
     const capRows: (string | number)[][] = unpairedCaps.map((cap, i) => [
-      "CAP",
+      "HIDDEN",
       i + 1,
       cap.topCode,
       cap.hiddenSerialId,
-      `CAP_${cap.hiddenSerialId}.png`,
+      `HIDDEN_${cap.hiddenSerialId}.png`,
       cap.status,
     ])
 
@@ -127,11 +125,11 @@ export async function GET(
         i + 1,
         bottle.serialId,
         bottleUrl,
-        `BOTTLE_${bottle.serialId}.png`,
+        `UNIT_${bottle.serialId}.png`,
         cap?.topCode ?? "",
         cap?.hiddenSerialId ?? "",
         capUrl,
-        cap ? `CAP_${cap.hiddenSerialId}.png` : "",
+        cap ? `HIDDEN_${cap.hiddenSerialId}.png` : "",
         bottle.status,
       ]
     })
@@ -142,8 +140,9 @@ export async function GET(
     `# Manufacturer: ${manufacturer.companyName}`,
     `# Product: ${productName}`,
     `# Batch: ${batch.batchCode}`,
-    `# Auth Mode: ${authMode}`,
-    `# Generation Mode: ${generationMode}`,
+    `# Packaging: ${packagingLabel(batch.product?.packagingType) ?? "Not set"}`,
+    `# Protection: ${authMode === "SINGLE" ? "Single code" : "Two codes (outer and hidden)"}`,
+    ...(authMode === "SINGLE" ? [] : [`# Linking: ${generationMode === "UNPAIRED" ? "Linked on your line" : "Linked now"}`]),
     `# Units: ${batch.bottles.length}`,
     `# Region: ${batch.targetRegion ?? "Not specified"}`,
     `# Generated: ${new Date().toISOString()}`,

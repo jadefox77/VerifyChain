@@ -152,7 +152,7 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-            Product authentication for bottled and packaged goods made and sold in Nigeria.
+            Product authentication for packaged goods made and sold in Nigeria.
           </p>
         </div>
         <div className="grid gap-8 sm:grid-cols-3">

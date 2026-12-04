@@ -2,10 +2,11 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { SiteFooter, SiteHeader } from "@/components/home/chrome"
 import { AudienceStrip, Hero } from "@/components/home/hero"
-import { HowItWorks, RefillProblem, Safeguards } from "@/components/home/how-it-works"
+import { HowItWorks, PackagingProblem, Safeguards } from "@/components/home/how-it-works"
 import { FraudChecks, Platform } from "@/components/home/platform"
 import { BrandPages, DeveloperApi } from "@/components/home/brand-and-api"
 import { ClosingCta, Faq, Onboarding, People } from "@/components/home/people"
+import { WhoItsFor } from "@/components/home/who-its-for"
 
 // The public homepage. Each section lives in components/home and states only
 // what the product does today; numbers come from the same constants the code
@@ -20,7 +21,8 @@ export default async function HomePage() {
       <main id="main">
         <Hero />
         <AudienceStrip />
-        <RefillProblem />
+        <PackagingProblem />
+        <WhoItsFor />
         <HowItWorks />
         <Safeguards />
         <Platform />

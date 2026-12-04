@@ -156,7 +156,7 @@ export async function runFraudPipeline(): Promise<PipelineResult> {
           type: "REPEAT_SCAN_ABUSE",
           severity,
           manufacturerId: bottle.manufacturerId,
-          message: `Bottle ${bottle.serialId} label scanned from ${sourceCount} different devices or connections in 24 hours. Copies of this code may be in circulation.`,
+          message: `Unit ${bottle.serialId} outer code scanned from ${sourceCount} different devices or connections in 24 hours. Copies of this code may be in circulation.`,
           detail: JSON.stringify({
             bottleId: bottle.id,
             serialId: bottle.serialId,
@@ -243,7 +243,7 @@ export async function runFraudPipeline(): Promise<PipelineResult> {
           severity,
           manufacturerId: bottle.manufacturerId,
           batchId: bottle.batchId,
-          message: `Single-mode code ${bottle.serialId} was scanned from ${sourceCount} different devices or connections. Copies of this code are likely in circulation.`,
+          message: `Single code ${bottle.serialId} was scanned from ${sourceCount} different devices or connections. Copies of this code are likely in circulation.`,
           detail: JSON.stringify({
             bottleId: bottle.id,
             serialId: bottle.serialId,
@@ -338,7 +338,7 @@ export async function runFraudPipeline(): Promise<PipelineResult> {
         type: "GEOGRAPHIC_TELEPORTATION",
         severity: "CRITICAL",
         manufacturerId: t.manufacturerId,
-        message: `Bottle ${t.serialId} scanned ${Math.round(t.distKm)}km apart in ${t.hoursElapsed.toFixed(1)} hours, too far to travel in that time`,
+        message: `Unit ${t.serialId} scanned ${Math.round(t.distKm)}km apart in ${t.hoursElapsed.toFixed(1)} hours, too far to travel in that time`,
         detail: JSON.stringify({
           bottleId: t.bottleId,
           serialId: t.serialId,

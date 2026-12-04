@@ -13,6 +13,8 @@ import {
 } from "@/lib/ratelimit"
 import { getRequestMeta } from "@/lib/request-meta"
 import { getOrCreateDevice } from "@/lib/device"
+import { brandingForCap } from "@/lib/brand-server"
+import { engineCopy, shopperTerms } from "@/lib/verify-copy"
 import {
   BOTTLE_TTL_MS,
   addRecentBottle,
@@ -56,8 +58,7 @@ export type BottleActionResult = VerifyResult | RateLimited | Invalid
 // NEEDS_BOTTLE is part of CapVerifyResult
 export type CapActionResult = CapVerifyResult | RateLimited | Invalid
 
-const INVALID_QR =
-  "This code is not valid. It may have been altered, or the product may not be genuine."
+const INVALID_QR = engineCopy.invalidCode
 
 type Guarded = {
   meta: Awaited<ReturnType<typeof getRequestMeta>>
@@ -142,10 +143,10 @@ export async function verifyCapAction(
   // carry their own bottle id, which is accepted as a fallback but is not a
   // real refill check (the cap vouches for itself).
   if (scannedBottles.length === 0 && !bottleParam) {
+    const { packaging } = await brandingForCap(id.data)
     return {
       status: "NEEDS_BOTTLE",
-      message:
-        "Scan the QR code on the bottle label first, then scan the QR code inside the cap within 10 minutes.",
+      message: engineCopy.needsOuterFirst(shopperTerms(packaging)),
     }
   }
 

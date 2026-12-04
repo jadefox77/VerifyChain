@@ -124,8 +124,8 @@ export default async function BatchesPage({
                           {batch.batchCode}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                          <Badge tone={isPaired ? "info" : "violet"}>{isPaired ? "Label and cap" : "Single code"}</Badge>
-                          {batch.generationMode === "UNPAIRED" && <Badge tone="warn">Caps matched on line</Badge>}
+                          <Badge tone={isPaired ? "info" : "violet"}>{isPaired ? "Two codes" : "Single code"}</Badge>
+                          {batch.generationMode === "UNPAIRED" && <Badge tone="warn">Linked on the line</Badge>}
                           <span>{batch._count.bottles.toLocaleString()} units</span>
                           {batch.targetRegion && <span>· {regionLabel(batch.targetRegion)}</span>}
                           <span>· {formatDate(batch.createdAt)}</span>

@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { Check, ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
-import { INDUSTRY_TYPES, NIGERIAN_STATES } from "@/lib/nigeria"
+import { INDUSTRIES_AWAITING_RECHECK_MODE, INDUSTRY_TYPES, NIGERIAN_STATES } from "@/lib/nigeria"
+import { COMPANY_PACKAGING } from "@/lib/packaging"
 import { buttonGhost, buttonPrimary, fieldHint, fieldLabel, inputBase } from "@/lib/ui"
 
 type FormData = {
@@ -56,7 +57,8 @@ const INITIAL: FormData = {
 
 const STEPS = ["Company", "Contact", "Operations", "Approvals", "Review"]
 
-const PACKAGING_TYPES = ["PET plastic", "Glass", "Aluminium can", "Carton", "Mixed"]
+// Stored as a comma-separated list in Manufacturer.packagingType
+const splitList = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean)
 const BOTTLING_LINE_TYPES = ["Fully automated", "Semi-automated", "Manual", "Mixed"]
 
 function Field({
@@ -188,8 +190,8 @@ export function OnboardingForm({
           value: form.estimatedBottlesPerMonth ? Number(form.estimatedBottlesPerMonth).toLocaleString() : "",
         },
         { label: "Packaging", value: form.packagingType },
-        { label: "Cap supplier", value: form.capSupplier },
-        { label: "Bottling line", value: form.bottlingLineType },
+        { label: "Packaging or label supplier", value: form.capSupplier },
+        { label: "Packaging line", value: form.bottlingLineType },
         { label: "ERP system", value: form.erpSystem },
       ],
     },
@@ -255,7 +257,7 @@ export function OnboardingForm({
                 id="companyName"
                 className={inputBase}
                 autoComplete="organization"
-                placeholder="e.g. Lagos Beverages Ltd"
+                placeholder="e.g. Your Company Ltd"
                 value={form.companyName}
                 onChange={(e) => update("companyName", e.target.value)}
               />
@@ -295,6 +297,13 @@ export function OnboardingForm({
                   </option>
                 ))}
               </select>
+              {INDUSTRIES_AWAITING_RECHECK_MODE.includes(form.industryType) && (
+                <p className={`${fieldHint} mt-1.5`}>
+                  You can apply now. These products are often checked more than once, in the shop and again at home, and
+                  the verification mode for that is still being built. We will review your application and tell you
+                  when we can take you live.
+                </p>
+              )}
             </Field>
             <Field id="factoryLocations" label="Factory locations" hint="States or cities where you have factories.">
               <input
@@ -407,23 +416,34 @@ export function OnboardingForm({
                 onChange={(e) => update("estimatedBottlesPerMonth", e.target.value)}
               />
             </Field>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="packagingType" label="Packaging">
-                <select
-                  id="packagingType"
-                  className={inputBase}
-                  value={form.packagingType}
-                  onChange={(e) => update("packagingType", e.target.value)}
-                >
-                  <option value="">Choose packaging</option>
-                  {PACKAGING_TYPES.map((t) => (
-                    <option key={t} value={t}>
+            <fieldset>
+              <legend className={fieldLabel}>Packaging you use</legend>
+              <p className={`${fieldHint} mt-1`}>Choose all that apply.</p>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {COMPANY_PACKAGING.map((t) => {
+                  const chosen = splitList(form.packagingType)
+                  const on = chosen.includes(t)
+                  return (
+                    <label key={t} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-brand-600"
+                        checked={on}
+                        onChange={() =>
+                          update(
+                            "packagingType",
+                            (on ? chosen.filter((x) => x !== t) : [...chosen, t]).join(", ")
+                          )
+                        }
+                      />
                       {t}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field id="capSupplier" label="Cap supplier" hint="The company that makes your caps or closures.">
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field id="capSupplier" label="Packaging or label supplier" hint="The company that prints your labels or makes your packaging.">
                 <input
                   id="capSupplier"
                   className={inputBase}
@@ -434,7 +454,7 @@ export function OnboardingForm({
               </Field>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="bottlingLineType" label="Bottling line">
+              <Field id="bottlingLineType" label="Packaging line">
                 <select
                   id="bottlingLineType"
                   className={inputBase}

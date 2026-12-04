@@ -132,24 +132,30 @@ export default function DevelopersDocsPage() {
           <Table
             head={["Endpoint", "For"]}
             rows={[
-              [<C key="1">POST {base}/api/v1/verify</C>, "The label code on a bottle, or the only code on a can, sachet or carton."],
-              [<C key="2">POST {base}/api/v1/verify/cap</C>, "The code inside the cap of a two-code product."],
+              [<C key="1">POST {base}/api/v1/verify</C>, "The outer code of a two-code product, or the only code of a single-code product."],
+              [<C key="2">POST {base}/api/v1/verify/cap</C>, "The hidden code of a two-code product (inside a cap, lid or box flap, or under a seal)."],
             ]}
           />
+          <P>
+            The API names come from the first products VerifyChain served: <C>bottle</C> means the outer code and{" "}
+            <C>cap</C> means the hidden code, whatever the packaging is. A box of face cream uses the same fields as a
+            bottle of water.
+          </P>
           <Table
             head={["Field", "Required", "Meaning"]}
             rows={[
               [<C key="a">code</C>, "Yes", "The scanned link, or the code id."],
               [<C key="b">sig</C>, "Only with a bare id", "The code's signature (the sig value in the link)."],
-              [<C key="c">bottle_code</C>, "Cap only, strongly recommended", "The bottle label the shopper scanned first. Lets us confirm the cap belongs to that bottle. Without it the result is authentic_unpaired, never authentic."],
+              [<C key="c">bottle_code</C>, "Hidden code endpoint only, strongly recommended", "The outer code the shopper scanned first. Lets us confirm the hidden code belongs to that unit. Without it the result is authentic_unpaired, never authentic."],
               [<C key="d">lat</C>, "No", "Latitude, if the shopper agreed to share location. Helps spot products far from their market."],
               [<C key="e">lng</C>, "No", "Longitude."],
-              [<C key="f">shopper_ip</C>, "No, secret keys only", "The shopper's IP address, if your server knows it. Stored only as a keyed hash. Recommended: it gives a better refill check, because it lets us tell one shopper re-checking their own cap from a reused cap scanned by someone else."],
+              [<C key="f">shopper_ip</C>, "No, secret keys only", "The shopper's IP address, if your server knows it. Stored only as a keyed hash. Recommended: it gives a better refill check, because it lets us tell one shopper re-checking their own hidden code from a reused one scanned by someone else."],
             ]}
           />
           <P>
-            For a two-code product, the label check returns <C>scan_cap</C>. Ask the shopper to open the product and scan
-            the code inside the cap, then call the cap endpoint with that code and the label code as <C>bottle_code</C>.
+            For a two-code product, the outer code check returns <C>scan_cap</C>. Ask the shopper to open the product and
+            scan the hidden code (<C>next_step.hidden_code_location</C> says where it is, for example &quot;under the foil
+            seal&quot;), then call the cap endpoint with that code and the outer code as <C>bottle_code</C>.
           </P>
         </Section>
 
@@ -158,8 +164,8 @@ export default function DevelopersDocsPage() {
           <Code>{`{
   "object": "verification",
   "status": "authentic",
-  "message": "This Premium Malt 60cl is genuine. This is the first time the cap has been opened.",
-  "product": { "name": "Premium Malt 60cl" },
+  "message": "This Shea Butter Body Cream 250ml is genuine. This is the first time its hidden code has been checked.",
+  "product": { "name": "Shea Butter Body Cream 250ml" },
   "check": {
     "layer": "cap",
     "auth_mode": "paired",
@@ -180,11 +186,11 @@ export default function DevelopersDocsPage() {
           <Table
             head={["status", "Meaning"]}
             rows={[
-              [<C key="1">authentic</C>, "Genuine, and this is the first check of this code (for two-code products, the first opening of this cap, and the cap belongs to the bottle_code you sent)."],
-              [<C key="1b">authentic_unpaired</C>, "Cap endpoint only, when no bottle_code was sent. The cap is genuine and this is its first opening, but it was not checked against the bottle label, so a refill cannot be ruled out. check.reason is bottle_not_checked. Treat it as a pass with a caveat, and send bottle_code to get authentic."],
-              [<C key="2">scan_cap</C>, "The bottle label is genuine and the bottle has not been opened. Not a final answer: the cap still needs to be scanned. next_step.top_code is the code printed on top of the cap."],
-              [<C key="3">already_verified</C>, "This code was checked before, at check.first_checked_at. If the shopper has just opened the product, it may not be genuine. A repeat check alone does not prove a fake. When check.reason is same_shopper_recheck, the same shopper opened this cap in the last 24 hours (matched by the shopper's IP: automatic for publishable keys, and only when you send shopper_ip for secret keys), the product was genuine then, and nothing was flagged. A secret-key call without shopper_ip never gets same_shopper_recheck, because your key alone cannot tell your shoppers apart."],
-              [<C key="4">suspicious</C>, "Do not use the product. check.reason says why: flagged, cap_opened_before_label, cap_bottle_mismatch or outside_supply_region. For cap_bottle_mismatch with next_step.action scan_bottle, the cap is still sealed: ask the shopper to scan the label of the bottle they actually opened, then call the cap endpoint again with that label as bottle_code. This also happens when a cap that recently failed this check is sent without bottle_code. If the same mismatch happens again, the cap is flagged and next_step is null."],
+              [<C key="1">authentic</C>, "Genuine, and this is the first check of this code (for two-code products, the first scan of this hidden code, and it belongs to the bottle_code you sent)."],
+              [<C key="1b">authentic_unpaired</C>, "Hidden code endpoint only, when no bottle_code was sent. The hidden code is genuine and this is its first scan, but it was not checked against the outer code, so reused packaging cannot be ruled out. check.reason is bottle_not_checked. Treat it as a pass with a caveat, and send bottle_code to get authentic."],
+              [<C key="2">scan_cap</C>, "The outer code is genuine and the unit has not been opened. Not a final answer: the hidden code still needs to be scanned. next_step.hidden_code_location says where to find it. next_step.top_code is a code printed on top of the closure, if your packaging has one."],
+              [<C key="3">already_verified</C>, "This code was checked before, at check.first_checked_at. If the shopper has just opened the product, it may not be genuine. A repeat check alone does not prove a fake. When check.reason is same_shopper_recheck, the same shopper scanned this hidden code in the last 24 hours (matched by the shopper's IP: automatic for publishable keys, and only when you send shopper_ip for secret keys), the product was genuine then, and nothing was flagged. A secret-key call without shopper_ip never gets same_shopper_recheck, because your key alone cannot tell your shoppers apart."],
+              [<C key="4">suspicious</C>, "Do not use the product. check.reason says why: flagged, cap_opened_before_label, cap_bottle_mismatch or outside_supply_region. For cap_bottle_mismatch with next_step.action scan_bottle, the hidden code is still unused: ask the shopper to scan the outer code of the unit they actually opened, then call the cap endpoint again with that code as bottle_code. This also happens when a hidden code that recently failed this check is sent without bottle_code. If the same mismatch happens again, the hidden code is flagged and next_step is null."],
               [<C key="4b">not_activated</C>, "The code is real, but it comes from a batch whose codes are linked on the production line, and this unit has not been linked yet. It is not a fake and not a pass: tell the shopper the product is not activated yet and to try again later or contact you. check.reason is not_activated. You also get an alert in the dashboard so you can finish linking the batch."],
               [<C key="5">not_found</C>, "No product of yours has this code."],
               [<C key="6">invalid</C>, "The code or its signature is malformed or altered."],
@@ -193,7 +199,7 @@ export default function DevelopersDocsPage() {
           <P>
             A one-code product can only prove that a code was issued and not checked before. If a code is copied, whoever
             checks the copy first gets <C>authentic</C>, and later checks of that code are caught. Two-code products also
-            catch refills.
+            catch reused packaging.
           </P>
           <P>
             <C>check.outside_target_region</C> is true when the product was opened more than {DRIFT_RADIUS_KM} km from the

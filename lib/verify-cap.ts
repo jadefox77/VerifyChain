@@ -8,6 +8,7 @@ import {
 } from "@/lib/regions"
 import { prisma } from "@/lib/prisma"
 import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
+import { engineCopy, shopperTerms } from "@/lib/verify-copy"
 
 export type ScanMeta = {
   channel?: string | null
@@ -124,7 +125,7 @@ async function checkCap(
   if (!cap) {
     return {
       status: "NOT_FOUND",
-      message: "We could not find this cap code in our records. The product may not be genuine.",
+      message: engineCopy.hiddenNotFound,
     }
   }
 
@@ -149,6 +150,10 @@ async function checkCap(
 
   const bottle = cap.bottle
   const bottleId = cap.bottleId
+  const terms = shopperTerms({
+    packagingType: bottle.batch.product?.packagingType ?? null,
+    hiddenCodeHint: bottle.batch.product?.hiddenCodeHint ?? null,
+  })
 
   const scanData = (fraudFlag: boolean, flagReason: string | null): Prisma.ScanLogUncheckedCreateInput => ({
         capId: cap.id,
@@ -176,8 +181,7 @@ async function checkCap(
     return {
       status: "FLAGGED",
       reason: CAP_MISMATCH_FLAG,
-      message:
-        "This cap was scanned with a bottle it does not belong to, more than once, so it has been flagged. The product may have been refilled or repacked. Do not use it, and keep the packaging.",
+      message: engineCopy.hiddenFlaggedMismatch,
     }
   }
 
@@ -189,8 +193,7 @@ async function checkCap(
     await logScan(false, `${MISMATCH_REASON} (cap scanned alone while alert open)`)
     return {
       status: "NEEDS_BOTTLE",
-      message:
-        "This cap was recently scanned with a different bottle's label, so it cannot be checked on its own. Scan the QR code on the label of the bottle you opened first, then scan this cap again.",
+      message: engineCopy.hiddenNeedsOuterAfterMismatch(terms),
     }
   }
 
@@ -223,14 +226,12 @@ async function checkCap(
       ? {
           status: "MISMATCH",
           retry: false,
-          message:
-            "This cap still does not match the bottle label you scanned. If the label and this cap are on the same bottle, the cap may have come from another bottle and the product may have been refilled or repacked. The cap has been flagged. Do not use it, and keep the packaging.",
+          message: engineCopy.mismatchRepeat(terms),
         }
       : {
           status: "MISMATCH",
           retry: true,
-          message:
-            "This cap does not match the bottle label you scanned. If you opened a different bottle, scan the label on the bottle you opened, then scan this cap again. Nothing has been marked as opened yet. If the same mismatch happens again, the cap will be flagged.",
+          message: engineCopy.mismatchRetry(terms),
         }
   }
 
@@ -279,7 +280,7 @@ async function checkCap(
       await logScan(false, "Cap re-checked by the shopper who opened it")
       return {
         status: "ALREADY_CHECKED",
-        message: "You already checked this product, and it was genuine when its cap was first opened.",
+        message: engineCopy.sameShopperRecheck,
         productName: bottle.batch.product?.name ?? "Unknown Product",
         firstOpened: opened.openedAt,
       }
@@ -298,8 +299,7 @@ async function checkCap(
     })
     return {
       status: "WARNING",
-      message:
-        "This cap has already been opened and scanned. If you have just opened the product yourself, it may have been refilled.",
+      message: engineCopy.hiddenUsedBefore,
       firstOpened: fresh?.openedAt ?? cap.openedAt ?? now,
       firstLocation: null,
     }
@@ -326,8 +326,7 @@ async function checkCap(
   if (driftReason && hardDrift) {
     return {
       status: "FLAGGED",
-      message:
-        "Many products from this batch have been scanned far from the area they were supplied to, so this one has been flagged for review. Check with the seller before you use it.",
+      message: engineCopy.driftFlagged,
       reason: driftReason,
     }
   }
@@ -335,7 +334,7 @@ async function checkCap(
   const productName = bottle.batch.product?.name ?? "Unknown Product"
   return {
     status: "GENUINE",
-    message: `This ${productName} is genuine. This is the first time the cap has been opened.`,
+    message: engineCopy.hiddenGenuine(productName),
     productName,
     openedAt: now,
     pairingChecked: labelsScanned.length > 0,
@@ -453,8 +452,8 @@ async function recordMismatchAlert(a: {
   lat?: number
   lng?: number
 }) {
-  const firstMessage = `A cap from bottle ${a.bottleSerialId} (batch ${a.batchCode}) was scanned with a different bottle's label. The cap was left sealed and the shopper was asked to scan the bottle they opened.`
-  const flaggedMessage = `A cap from bottle ${a.bottleSerialId} (batch ${a.batchCode}) was scanned with a different bottle's label again after a retry, so the cap was flagged.`
+  const firstMessage = `The hidden code of unit ${a.bottleSerialId} (batch ${a.batchCode}) was scanned with a different unit's outer code. It was left unused and the shopper was asked to scan the unit they opened.`
+  const flaggedMessage = `The hidden code of unit ${a.bottleSerialId} (batch ${a.batchCode}) was scanned with a different unit's outer code again after a retry, so it was flagged.`
   try {
     const open = await prisma.alertLog.findFirst({
       where: { type: "INVALID_PAIRING", resolved: false, batchId: a.batchId, detail: { contains: a.capId } },

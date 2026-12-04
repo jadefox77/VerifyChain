@@ -1,5 +1,6 @@
 "use client"
 
+import { engineCopy, screenCopy } from "@/lib/verify-copy"
 import { useEffect, useMemo, useState } from "react"
 import { saveBrandProfile } from "@/lib/actions/brand"
 import {
@@ -393,7 +394,7 @@ export function BrandForm({
                       Check this product
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-                      Tap the button to confirm this pack is genuine.
+                      {screenCopy.checkIntro}
                     </p>
                   </div>
                   <VerifyButton onClick={() => {}} pending={false} hint="" />
@@ -403,8 +404,8 @@ export function BrandForm({
                 <>
                   <ResultCard
                     tone="good"
-                    title="Genuine product"
-                    message={`This ${product.name} is genuine. This is the first time the cap has been opened.`}
+                    title={screenCopy.genuine}
+                    message={engineCopy.hiddenGenuine(product.name)}
                     details={[{ label: "Product", value: product.name }]}
                   />
                   <ProductCard product={product} />
@@ -413,8 +414,8 @@ export function BrandForm({
               {preview === "warning" && (
                 <ResultCard
                   tone="warn"
-                  title="This cap was opened before"
-                  message="This cap has already been opened and scanned. If you have just opened the product yourself, it may have been refilled."
+                  title={screenCopy.hiddenCheckedBefore}
+                  message={engineCopy.hiddenUsedBefore}
                 />
               )}
             </BrandShell>

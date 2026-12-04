@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { handleSignOut } from "@/lib/actions/auth"
 import { AuthCard, AuthShell, Notice } from "@/components/ui/auth-shell"
 import { formatDate } from "@/lib/format"
+import { INDUSTRIES_AWAITING_RECHECK_MODE } from "@/lib/nigeria"
 
 export const metadata: Metadata = {
   title: "Application status",
@@ -49,8 +50,8 @@ export default async function OnboardingPendingPage() {
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
-      manufacturer: { select: { companyName: true, onboardingStatus: true, createdAt: true } },
-      teamManufacturer: { select: { companyName: true, onboardingStatus: true, createdAt: true } },
+      manufacturer: { select: { companyName: true, onboardingStatus: true, createdAt: true, industryType: true } },
+      teamManufacturer: { select: { companyName: true, onboardingStatus: true, createdAt: true, industryType: true } },
     },
   })
   const manufacturer = user?.manufacturer ?? user?.teamManufacturer ?? null
@@ -102,6 +103,15 @@ export default async function OnboardingPendingPage() {
               Submitted on {formatDate(manufacturer.createdAt)}. This page updates
               as your application moves through each stage.
             </p>
+            {manufacturer.industryType && INDUSTRIES_AWAITING_RECHECK_MODE.includes(manufacturer.industryType) && (
+              <div className="mt-4">
+                <Notice tone="info">
+                  Products in {manufacturer.industryType.toLowerCase()} are often checked more than once: in the shop,
+                  at home and at resale. The verification mode for that is still being built, so we will review your
+                  application now and take you live once it is ready.
+                </Notice>
+              </div>
+            )}
             <ol className="mt-6 space-y-0">
               {STAGES.map((stage, i) => {
                 const done = i < current

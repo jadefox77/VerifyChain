@@ -128,6 +128,10 @@ model User {
 
   password          String?
   mustResetPassword Boolean   @default(false)
+  // Set when someone registered with an email and password themselves
+  // (not Google, not an account staff created). Such an account can only
+  // sign in once emailVerified is set by the link in the welcome email.
+  emailSignupAt     DateTime?
   tempPasswordUsed  Boolean   @default(false)
 
   createdAt DateTime @default(now())
@@ -181,6 +185,9 @@ model Manufacturer {
   onboardingStatus   OnboardingStatus   @default(PENDING_REVIEW)
   subscriptionPlan   SubscriptionPlan   @default(FREE)
   subscriptionStatus SubscriptionStatus @default(ACTIVE)
+  // Lagos month ("YYYY-MM") in which the 80% allowance email was last sent,
+  // so it goes out at most once a month.
+  usageWarnedMonth   String?
 
   // ── Computed / Cached Metrics (updated via background job) ───────────────
   totalBottlesGenerated Int @default(0)
@@ -264,9 +271,15 @@ model Batch {
   batchCode      String  @unique
   targetRegion   String? // Expected distribution region — used for drift detection
   bottleCount    Int
-  expiryDate     DateTime?
-  productionDate DateTime?
+  expiryDate     DateTime? // Shown to shoppers on a genuine result
+  productionDate DateTime? // Manufacture date, shown to shoppers on a genuine result
+  lotNumber      String?   // The manufacturer's own lot or batch number, up to 40 characters
   notes          String?
+
+  // A pilot batch made while the company is at PILOT_APPROVAL: at most one,
+  // at most PILOT_MAX_UNITS units, marked as a pilot on the scan page, and
+  // never counted toward the plan allowance.
+  isPilot        Boolean @default(false)
 
   bottles  Bottle[]
   scanLogs ScanLog[]
@@ -549,6 +562,30 @@ model AlertLog {
   @@index([manufacturerId])
   @@index([resolved])
   @@index([createdAt])
+}
+
+// =============================================================================
+// CONTACT REQUEST
+// =============================================================================
+// "Talk to us" messages from the public contact form. Stored so the team sees
+// them in the admin portal even when email is not set up.
+
+model ContactRequest {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  company     String?
+  phone       String?
+  industry    String?
+  unitsPerMonth String?
+  message     String
+  handled     Boolean  @default(false)
+  handledAt   DateTime?
+  handledBy   String?  // User ID of the staff member who marked it handled
+  ipHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([handled, createdAt])
 }
 
 // =============================================================================

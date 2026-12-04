@@ -5,6 +5,7 @@ import { ScanLine } from 'lucide-react'
 import { VerifyButton } from '@/components/verify/verify-button'
 import { getLocation } from '@/components/verify/get-location'
 import { ResultCard, WhatToDo } from '@/components/verify/result-card'
+import { BatchNotes, batchView } from '@/components/verify/batch-notes'
 import { ProductCard } from '@/components/verify/brand-shell'
 import type { ProductView } from '@/lib/brand'
 import { verifyCapAction, type CapActionResult } from '@/lib/verify-actions'
@@ -86,12 +87,13 @@ export function CapVerify({
   }
 
   switch (result.status) {
-    case 'GENUINE':
+    case 'GENUINE': {
+      const b = batchView(result.batch)
       return (
         <>
           <ResultCard
-            tone="good"
-            title={copy.genuine}
+            tone={b.expired ? 'warn' : 'good'}
+            title={b.expired ? copy.genuineButExpired : copy.genuine}
             message={result.message}
             details={[
               { label: 'Product', value: result.productName },
@@ -102,6 +104,7 @@ export function CapVerify({
                   ? copy.codesMatched
                   : copy.codesHiddenOnly,
               },
+              ...b.rows,
             ]}
             note={
               [
@@ -114,25 +117,31 @@ export function CapVerify({
                 .join(' ') || undefined
             }
           />
+          <BatchNotes batch={result.batch} />
           {product && <ProductCard product={product} />}
         </>
       )
+    }
 
-    case 'ALREADY_CHECKED':
+    case 'ALREADY_CHECKED': {
+      const b = batchView(result.batch)
       return (
         <>
           <ResultCard
-            tone="good"
+            tone={b.expired ? 'warn' : 'good'}
             title={copy.youAlreadyChecked}
             message={result.message}
             details={[
               { label: 'Product', value: result.productName },
               { label: copy.firstOpened, value: fmt(result.firstOpened) },
+              ...b.rows,
             ]}
           />
+          <BatchNotes batch={result.batch} />
           {product && <ProductCard product={product} />}
         </>
       )
+    }
 
     case 'WARNING':
       return (

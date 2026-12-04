@@ -83,7 +83,8 @@ export function describeUsage(plan: SubscriptionPlan, used: number, now = new Da
   }
 }
 
-// Units serialised this month count towards the allowance.
+// Units serialised this month count towards the allowance. Pilot batches do
+// not (see lib/pilot.ts).
 // Pass a transaction client as db to count inside that transaction.
 export async function getMonthlyUsage(
   manufacturerId: string,
@@ -92,7 +93,7 @@ export async function getMonthlyUsage(
 ): Promise<MonthlyUsage> {
   const { start } = monthWindow()
   const used = await db.bottle.count({
-    where: { manufacturerId, createdAt: { gte: start } },
+    where: { manufacturerId, createdAt: { gte: start }, batch: { isPilot: false } },
   })
   return describeUsage(plan, used)
 }

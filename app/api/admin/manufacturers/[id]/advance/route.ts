@@ -2,6 +2,7 @@ import { getAdminSession, canWrite } from "@/lib/admin-auth"
 import { prisma } from "@/lib/prisma"
 import { NextRequest } from "next/server"
 import { seeOther } from "@/lib/see-other"
+import { notifyOnboardingStatus } from "@/lib/notify"
 import type { OnboardingStatus } from "@prisma/client"
 
 const STAGES: OnboardingStatus[] = [
@@ -54,6 +55,8 @@ export async function POST(
       after: JSON.stringify({ onboardingStatus: nextStatus }),
     },
   })
+
+  await notifyOnboardingStatus(id, nextStatus)
 
   return seeOther(`/admin/manufacturers/${encodeURIComponent(id)}`)
 }

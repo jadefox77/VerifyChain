@@ -56,6 +56,13 @@ export async function proxy(req: NextRequest) {
     "/api/v1",
     "/developers",
     "/api/auth",
+    // Email sign-up, confirmation and password links, and the contact form
+    "/register",
+    "/contact",
+    "/auth/check-email",
+    "/auth/verify-email",
+    "/auth/forgot-password",
+    "/auth/new-password",
   ]
 
   if (publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"))) {

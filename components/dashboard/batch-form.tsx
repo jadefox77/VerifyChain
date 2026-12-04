@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { generateBatch } from "@/lib/actions/batches"
 import { NIGERIAN_STATES } from "@/lib/nigeria"
+import { LOT_NUMBER_MAX } from "@/lib/batch-facts"
+import { PILOT_MAX_UNITS } from "@/lib/pilot"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { buttonPrimary, fieldHint, fieldLabel, inputBase } from "@/lib/ui"
 
@@ -16,12 +18,15 @@ export function BatchForm({
   products,
   blocked = false,
   remaining = null,
+  pilot = false,
 }: {
   products: Product[]
   // True once this month's plan allowance is used up
   blocked?: boolean
   // Units left this month, passed only when the account is close to its limit
   remaining?: number | null
+  // Pilot stage: one batch of up to PILOT_MAX_UNITS units
+  pilot?: boolean
 }) {
   const [selectedProductId, setSelectedProductId] = useState("")
   const selectedProduct = products.find((p) => p.id === selectedProductId)
@@ -62,13 +67,15 @@ export function BatchForm({
           inputMode="numeric"
           required
           min={1}
-          max={5000}
+          max={pilot ? PILOT_MAX_UNITS : 5000}
           placeholder="e.g. 500"
           aria-describedby="quantity-hint"
           className={inputBase}
         />
         <p id="quantity-hint" className={fieldHint}>
-          Up to 5,000 per batch. Each unit gets its own code.
+          {pilot
+            ? `Pilot batch: up to ${PILOT_MAX_UNITS} units. Each unit gets its own code.`
+            : "Up to 5,000 per batch. Each unit gets its own code."}
           {remaining !== null && ` ${remaining.toLocaleString()} units left in this month's allowance.`}
         </p>
       </div>
@@ -116,6 +123,46 @@ export function BatchForm({
         </p>
       )}
 
+      <fieldset className="space-y-3">
+        <legend className={fieldLabel}>
+          Product dates and lot <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
+        </legend>
+        <p className={`${fieldHint} -mt-1`}>
+          Shoppers see these when their check is genuine. Leave blank anything that does not apply to your product.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="productionDate" className="text-xs font-medium text-gray-700 dark:text-gray-300">
+              Manufacture date
+            </label>
+            <input id="productionDate" name="productionDate" type="date" className={inputBase} />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="expiryDate" className="text-xs font-medium text-gray-700 dark:text-gray-300">
+              Expiry date
+            </label>
+            <input id="expiryDate" name="expiryDate" type="date" className={inputBase} />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="lotNumber" className="text-xs font-medium text-gray-700 dark:text-gray-300">
+            Your lot or batch number
+          </label>
+          <input
+            id="lotNumber"
+            name="lotNumber"
+            type="text"
+            maxLength={LOT_NUMBER_MAX}
+            placeholder="e.g. LOT 24-118"
+            aria-describedby="lotNumber-hint"
+            className={inputBase}
+          />
+          <p id="lotNumber-hint" className={fieldHint}>
+            The number you print on the pack, if any. VerifyChain also gives every batch its own code.
+          </p>
+        </div>
+      </fieldset>
+
       <div className="space-y-1.5">
         <label htmlFor="targetRegion" className={fieldLabel}>
           Target state <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
@@ -148,7 +195,7 @@ export function BatchForm({
       </div>
 
       <SubmitButton className={`${buttonPrimary} w-full`} disabled={blocked || !selectedProductId} pendingLabel="Generating codes">
-        Generate batch
+        {pilot ? "Generate pilot batch" : "Generate batch"}
       </SubmitButton>
       </fieldset>
     </form>

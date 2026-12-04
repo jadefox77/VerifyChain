@@ -1,3 +1,4 @@
+import { isLiveOrPilot } from "@/lib/pilot"
 import { prisma } from "@/lib/prisma"
 import { brandImageUrl, toBrandView, type BrandView, type ProductView } from "@/lib/brand"
 import type { ShopperPackaging } from "@/lib/verify-copy"
@@ -68,7 +69,8 @@ type ProductRow = {
 function build(m: ManufacturerRow | null | undefined, p: ProductRow | null | undefined): ScanBranding {
   const packaging = p ? { packagingType: p.packagingType, hiddenCodeHint: p.hiddenCodeHint } : null
   // A suspended or not yet approved brand gets the plain VerifyChain page.
-  if (!m || m.onboardingStatus !== "ACTIVE_PRODUCTION" || !m.brandProfile?.enabled) {
+  // A brand in its pilot sees its own page, so it can test it.
+  if (!m || !isLiveOrPilot(m.onboardingStatus) || !m.brandProfile?.enabled) {
     return { ...NONE, packaging }
   }
   return {

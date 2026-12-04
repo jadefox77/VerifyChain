@@ -3,6 +3,7 @@ import { getAdminSession, isSuperAdmin } from "@/lib/admin-auth"
 import { prisma } from "@/lib/prisma"
 import { NextRequest } from "next/server"
 import { seeOther } from "@/lib/see-other"
+import { notifyPaymentDue } from "@/lib/notify"
 
 // Change a company's plan and payment status. Until a payment provider is
 // connected, this is how staff record that an invoice was paid (ACTIVE), is
@@ -58,6 +59,11 @@ export async function POST(
       },
     }),
   ])
+
+  // Tell the company once, when they move into past due.
+  if (status === "PAST_DUE" && current.subscriptionStatus !== "PAST_DUE") {
+    await notifyPaymentDue(id)
+  }
 
   return seeOther(`${back}?billing=saved`)
 }

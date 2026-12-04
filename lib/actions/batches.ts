@@ -11,9 +11,12 @@ import { redirect } from "next/navigation"
 import nodeCrypto from "crypto"
 import { makeManufacturerCode } from "@/lib/batch-naming"
 import { getMonthlyUsage } from "@/lib/plans"
+import { checkBatchFacts } from "@/lib/batch-facts"
+import { checkPilotBatch } from "@/lib/pilot"
+import { notifyUsageIfNear } from "@/lib/notify"
 
 export async function generateBatch(formData: FormData) {
-  const { manufacturer } = await requireWorkspace("createBatches")
+  const { manufacturer, pilot } = await requireWorkspace("createBatches")
 
   const productId = formData.get("productId") as string
   const quantity = parseInt(formData.get("quantity") as string, 10)
@@ -25,17 +28,35 @@ export async function generateBatch(formData: FormData) {
   if (!productId || isNaN(quantity) || quantity < 1 || quantity > 5000)
     return
 
+  // Inactive products keep their existing codes working, but get no new batches.
   const product = await prisma.product.findFirst({
-    where: { id: productId, manufacturerId: manufacturer.id },
+    where: { id: productId, manufacturerId: manufacturer.id, active: true },
   })
   if (!product) return
+
+  // Optional manufacture date, expiry date and the manufacturer's lot number,
+  // shown to shoppers on a genuine result.
+  const facts = checkBatchFacts({
+    productionDate: formData.get("productionDate"),
+    expiryDate: formData.get("expiryDate"),
+    lotNumber: formData.get("lotNumber"),
+  })
+  if (!facts.ok) redirect(`/dashboard/batches?error=${facts.error}`)
+
+  // Pilot stage: one batch of up to 100 units, not counted toward the plan.
+  if (pilot) {
+    const existing = await prisma.batch.count({ where: { manufacturerId: manufacturer.id, isPilot: true } })
+    const check = checkPilotBatch(existing, quantity)
+    if (!check.ok) redirect(`/dashboard/batches?error=${check.reason}`)
+  }
 
   // Soft plan limit: batches are allowed while this month's usage is under the
   // allowance. Once it is reached, new batches wait until the allowance resets
   // or the plan changes. Checked here for a quick answer, and again inside the
   // transaction below, where it cannot race another batch.
-  const usage = await getMonthlyUsage(manufacturer.id, manufacturer.subscriptionPlan)
-  if (usage.state === "over") redirect("/dashboard/batches?error=limit")
+  // A pilot batch does not count toward the allowance, so it skips this.
+  const usage = pilot ? null : await getMonthlyUsage(manufacturer.id, manufacturer.subscriptionPlan)
+  if (usage?.state === "over") redirect("/dashboard/batches?error=limit")
 
   const mfrCode = makeManufacturerCode(manufacturer.companyName)
   const date = new Date().toISOString().split("T")[0].replace(/-/g, "")
@@ -53,8 +74,14 @@ export async function generateBatch(formData: FormData) {
       // would otherwise both pass the usage check. The lock is released when
       // the transaction ends, and other manufacturers are not affected.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"batch:" + manufacturer.id}))`
-      const current = await getMonthlyUsage(manufacturer.id, manufacturer.subscriptionPlan, tx)
-      if (current.state === "over") return null
+      if (pilot) {
+        // Checked again under the lock, so two pilot batches cannot both pass.
+        const pilots = await tx.batch.count({ where: { manufacturerId: manufacturer.id, isPilot: true } })
+        if (!checkPilotBatch(pilots, quantity).ok) return "pilot_used" as const
+      } else {
+        const current = await getMonthlyUsage(manufacturer.id, manufacturer.subscriptionPlan, tx)
+        if (current.state === "over") return null
+      }
 
       const batch = await tx.batch.create({
         data: {
@@ -65,6 +92,10 @@ export async function generateBatch(formData: FormData) {
           targetRegion: targetRegion || null,
           batchCode,
           generationMode,
+          productionDate: facts.productionDate,
+          expiryDate: facts.expiryDate,
+          lotNumber: facts.lotNumber,
+          isPilot: pilot,
         },
       })
 
@@ -132,6 +163,10 @@ export async function generateBatch(formData: FormData) {
 
   // Another batch used up the allowance while this one waited.
   if (!batch) redirect("/dashboard/batches?error=limit")
+  if (batch === "pilot_used") redirect("/dashboard/batches?error=pilot_used")
+
+  // Once a month, email the company when it passes 80% of its allowance.
+  if (!pilot) await notifyUsageIfNear(manufacturer.id)
 
   redirect(`/dashboard/batches/${batch.id}`)
 }

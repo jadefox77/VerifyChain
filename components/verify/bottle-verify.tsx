@@ -7,6 +7,7 @@ import { VerifyButton } from '@/components/verify/verify-button'
 import { getLocation } from '@/components/verify/get-location'
 import { ResultCard, WhatToDo } from '@/components/verify/result-card'
 import { ProductCard } from '@/components/verify/brand-shell'
+import { BatchNotes, batchView } from '@/components/verify/batch-notes'
 import type { ProductView } from '@/lib/brand'
 import { formatSerialId } from '@/lib/serial-format'
 import { screenCopy as copy, shopperTerms } from '@/lib/verify-copy'
@@ -144,22 +145,26 @@ export function BottleVerify({
         />
       )
 
-    case 'GENUINE_SINGLE':
+    case 'GENUINE_SINGLE': {
+      const b = batchView(result.batch)
       return (
         <>
           <ResultCard
-            tone="good"
-            title={copy.genuineFirstCheck}
+            tone={b.expired ? 'warn' : 'good'}
+            title={b.expired ? copy.genuineButExpired : copy.genuineFirstCheck}
             message={result.message}
             details={[
               { label: 'Product', value: result.productName },
               { label: 'Checked', value: fmt(result.openedAt) },
+              ...b.rows,
             ]}
             note={copy.singleNote}
           />
+          <BatchNotes batch={result.batch} />
           {product && <ProductCard product={product} />}
         </>
       )
+    }
 
     case 'PROMPT_CAP': {
       const terms = shopperTerms(result.packaging)
@@ -218,6 +223,7 @@ export function BottleVerify({
               </div>
             )}
           </section>
+          <BatchNotes batch={result.batch ? { ...result.batch, expiryDate: null } : null} />
           {product && <ProductCard product={product} />}
         </div>
       )

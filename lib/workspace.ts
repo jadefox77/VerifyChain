@@ -15,6 +15,9 @@ export type Workspace = {
   role: ManufacturerRole
   isOwner: boolean
   manufacturer: Manufacturer
+  // At PILOT_APPROVAL: the dashboard is open, but only one pilot batch of up
+  // to PILOT_MAX_UNITS units can be made (lib/pilot.ts).
+  pilot: boolean
 }
 
 export type Lookup =
@@ -47,7 +50,8 @@ export function resolveWorkspace(user: UserRow | null): Lookup {
     // signed up on their own is sent to register one.
     return user.role === "MANUFACTURER_ADMIN" ? { kind: "no-company" } : { kind: "removed" }
   }
-  if (manufacturer.onboardingStatus !== "ACTIVE_PRODUCTION") return { kind: "pending" }
+  const pilot = manufacturer.onboardingStatus === "PILOT_APPROVAL"
+  if (manufacturer.onboardingStatus !== "ACTIVE_PRODUCTION" && !pilot) return { kind: "pending" }
 
   return {
     kind: "ok",
@@ -56,6 +60,7 @@ export function resolveWorkspace(user: UserRow | null): Lookup {
       role: user.role,
       isOwner: Boolean(user.manufacturer),
       manufacturer,
+      pilot,
     },
   }
 }

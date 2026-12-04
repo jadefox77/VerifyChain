@@ -116,6 +116,44 @@ describe.skipIf(!TEST_DB)("verification API (database)", () => {
     expect(scan?.ipHash).not.toBeNull()
   })
 
+  it("accepts outer_code as the neutral name for bottle_code, and returns batch details", async () => {
+    const { manufacturer } = await makeManufacturer()
+    const { batch } = await makeBottle(manufacturer.id, { authMode: "PAIRED", serialId: "APIOUT1", withCap: "CAPAPIOUT1XXXXXX" })
+    await prisma.batch.update({ where: { id: batch.id }, data: { lotNumber: "LOT 5", isPilot: true } })
+    const { key } = await makeKey(manufacturer.id, "SECRET")
+
+    const label = await (await handleVerify(call("/api/v1/verify", key, { code: buildVerifyUrl("APIOUT1") }), "bottle")).json()
+    expect(label.check).toMatchObject({ layer: "bottle", code_type: "outer" })
+    expect(label.next_step).toMatchObject({ action: "scan_cap", code_type: "hidden" })
+
+    const hidden = await (
+      await handleVerify(
+        call("/api/v1/verify/hidden", key, {
+          code: buildCapVerifyUrl("CAPAPIOUT1XXXXXX", "APIOUT1"),
+          outer_code: buildVerifyUrl("APIOUT1"),
+        }),
+        "cap"
+      )
+    ).json()
+    expect(hidden.status).toBe("authentic")
+    expect(hidden.check).toMatchObject({ layer: "cap", code_type: "hidden", pairing_checked: true })
+    expect(hidden.batch).toEqual({ lot_number: "LOT 5", manufactured_on: null, expires_on: null, expired: false, pilot: true })
+  })
+
+  it("lets a brand in its pilot use its key", async () => {
+    const { manufacturer } = await makeManufacturer()
+    await prisma.manufacturer.update({ where: { id: manufacturer.id }, data: { onboardingStatus: "PILOT_APPROVAL" } })
+    await makeBottle(manufacturer.id, { authMode: "SINGLE", serialId: "APIPILOT1" })
+    const { key } = await makeKey(manufacturer.id, "SECRET")
+    const res = await handleVerify(call("/api/v1/verify", key, { code: buildVerifyUrl("APIPILOT1") }), "bottle")
+    expect(res.status).toBe(200)
+    expect((await res.json()).status).toBe("authentic")
+
+    await prisma.manufacturer.update({ where: { id: manufacturer.id }, data: { onboardingStatus: "TECHNICAL_INTEGRATION" } })
+    const blocked = await handleVerify(call("/api/v1/verify", key, { code: buildVerifyUrl("APIPILOT1") }), "bottle")
+    expect(blocked.status).toBe(403)
+  })
+
   it("runs the two-code flow: label, then cap with the label as bottle_code", async () => {
     const { manufacturer } = await makeManufacturer()
     await makeBottle(manufacturer.id, { authMode: "PAIRED", serialId: "APICAP1", withCap: "CAPAPICAP1XXXXXX" })
@@ -146,7 +184,7 @@ describe.skipIf(!TEST_DB)("verification API (database)", () => {
     ).json()
     expect(swapped.status).toBe("suspicious")
     expect(swapped.check.reason).toBe("cap_bottle_mismatch")
-    expect(swapped.next_step).toEqual({ action: "scan_bottle" })
+    expect(swapped.next_step).toEqual({ action: "scan_bottle", code_type: "outer" })
     // The swapped cap is still sealed, so its own label still works
     const own = await (
       await handleVerify(
@@ -171,7 +209,7 @@ describe.skipIf(!TEST_DB)("verification API (database)", () => {
     const resent = await (await handleVerify(call("/api/v1/verify/cap", key, { code: capCode }), "cap")).json()
     expect(resent.status).toBe("suspicious")
     expect(resent.check.reason).toBe("cap_bottle_mismatch")
-    expect(resent.next_step).toEqual({ action: "scan_bottle" })
+    expect(resent.next_step).toEqual({ action: "scan_bottle", code_type: "outer" })
 
     // A second mismatch from the same key flags the cap for good
     await handleVerify(call("/api/v1/verify/cap", key, { code: capCode, bottle_code: "APIMM1" }), "cap")

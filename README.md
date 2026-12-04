@@ -39,7 +39,9 @@ Location is optional. The consumer's phone asks for permission when they tap *Ve
 
 ## Platform
 
-- **Manufacturer portal:** onboarding, products, batch generation, QR export as a ZIP, scan logs, fraud alerts, billing plans.
+- **Manufacturer portal:** sign-up with Google or email, a three-step application, a pilot batch of up to 100 units before going live, products (editable, can be made inactive), batches with manufacture date, expiry and lot number, QR export as a streamed ZIP (PNG or SVG, optional printed code and caption, print guide), a company profile, scan logs, fraud alerts, billing plans.
+- **Email:** application, status, allowance and payment emails, email confirmation and password reset links, through Resend. Optional: without `RESEND_API_KEY` nothing is sent and everything else works.
+- **Contact form:** `/contact` stores "Talk to us" messages, listed in the admin portal under Contact requests.
 - **Admin portal:** a manufacturer onboarding pipeline (review → compliance → integration → pilot → production), a fraud map, alerts, users and roles, and regulatory exports.
 - **Factory integration:** production-line scanners link hidden codes to outer codes through an HMAC-authenticated API with per-company factory keys (`POST /api/factory/pairing`).
 - **Roles:** super admin, manufacturer admin, factory operator, fraud analyst, regulatory observer (read-only, scoped), distributor manager, support. Access is enforced in `proxy.ts`.
@@ -67,6 +69,10 @@ Environment variables (`.env.local`):
 | `FACTORY_SECRET` | Factory scanner request signing |
 | `CRON_SECRET` | Protects the daily fraud job |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limiting |
-| `NEXT_PUBLIC_APP_URL` | Public base URL used in QR codes |
+| `NEXT_PUBLIC_APP_URL` | Public base URL used in QR codes and email links |
+| `RESEND_API_KEY` | Optional. Resend key for transactional email |
+| `EMAIL_FROM` | Optional. Sender, e.g. `VerifyChain Africa <notifications@mail.verifychain.africa>`, on a domain verified in Resend |
+| `EMAIL_REPLY_TO` | Optional. Where replies go (default `support@verifychain.africa`) |
+| `TEAM_NOTIFY_EMAIL` | Optional. Staff inbox for new applications and contact requests (comma-separated) |
 
 Helper scripts live in `scripts/` (create an admin, seed a manufacturer, seed scan logs).

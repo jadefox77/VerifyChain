@@ -9,6 +9,7 @@ import {
 import { prisma } from "@/lib/prisma"
 import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
 import { engineCopy, shopperTerms } from "@/lib/verify-copy"
+import { batchFacts, type BatchFacts } from "@/lib/batch-facts"
 
 export type ScanMeta = {
   channel?: string | null
@@ -46,12 +47,14 @@ export type CapVerifyResult =
       // Opened more than DRIFT_RADIUS_KM from the batch's target state. The
       // product still passes; the drift is recorded and the brand is alerted.
       outsideRegion: boolean
+      // Manufacture date, expiry, lot number and pilot flag, shown on the result
+      batch?: BatchFacts
     }
   | { status: "WARNING"; message: string; firstOpened: Date; firstLocation: string | null }
   // The same shopper (same device, or same IP or API key when there is no
   // device) checking a cap they opened within SAME_SHOPPER_RECHECK_MS.
   // Nothing is flagged.
-  | { status: "ALREADY_CHECKED"; message: string; productName: string; firstOpened: Date }
+  | { status: "ALREADY_CHECKED"; message: string; productName: string; firstOpened: Date; batch?: BatchFacts }
   | { status: "FLAGGED"; message: string; reason: string }
   // retry true: the cap is left sealed and the shopper is asked to scan the
   // label of the bottle they actually opened. retry false: the same source
@@ -283,6 +286,7 @@ async function checkCap(
         message: engineCopy.sameShopperRecheck,
         productName: bottle.batch.product?.name ?? "Unknown Product",
         firstOpened: opened.openedAt,
+        batch: batchFacts(bottle.batch),
       }
     }
 
@@ -339,6 +343,7 @@ async function checkCap(
     openedAt: now,
     pairingChecked: labelsScanned.length > 0,
     outsideRegion: Boolean(driftReason),
+    batch: batchFacts(bottle.batch),
   }
 }
 

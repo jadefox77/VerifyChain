@@ -9,6 +9,7 @@ import { verifySignature } from "@/lib/serial"
 import { clientIpFrom, hashIp } from "@/lib/request-meta"
 import { allowRequest, apiKeyRatelimit, verifyRatelimit } from "@/lib/ratelimit"
 import { lagosDayKey } from "@/lib/lagos-time"
+import { isLiveOrPilot } from "@/lib/pilot"
 import {
   bearerKey,
   bottleToApi,
@@ -21,6 +22,7 @@ import {
   readBottleId,
   readCode,
   usageBucket,
+  withNeutralNames,
   type ApiVerification,
   type UsageBucket,
 } from "@/lib/api-keys"
@@ -35,6 +37,8 @@ const bodySchema = z.object({
   code: z.string().min(1).max(500),
   sig: z.string().max(64).optional(),
   bottle_code: z.string().max(500).optional(),
+  // Same as bottle_code, in neutral words. If both are sent, outer_code wins.
+  outer_code: z.string().max(500).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   // Secret keys only: the shopper's IP address, if the brand's server knows
@@ -162,7 +166,8 @@ export async function handleVerify(req: NextRequest, layer: Layer) {
     if (!key || key.revokedAt || key.kind !== kind) {
       return apiError(401, "invalid_key", "This API key is not valid or has been revoked.", requestId, corsHeaders(origin))
     }
-    if (key.manufacturer.onboardingStatus !== "ACTIVE_PRODUCTION") {
+    // Brands in their pilot can test the API with their pilot codes.
+    if (!isLiveOrPilot(key.manufacturer.onboardingStatus)) {
       return apiError(403, "account_inactive", "This brand's account is not active.", requestId, corsHeaders(origin))
     }
 
@@ -211,6 +216,7 @@ export async function handleVerify(req: NextRequest, layer: Layer) {
       return apiError(400, "bad_request", "Send at least a \"code\" field. See the API docs.", requestId, cors)
     }
     const input = parsed.data
+    const outerCode = input.outer_code ?? input.bottle_code
 
     // 5. The code must be correctly signed and belong to this brand
     const code = readCode(input.code, input.sig, layer)
@@ -237,7 +243,7 @@ export async function handleVerify(req: NextRequest, layer: Layer) {
           : capToApi(
               await verifyCap({
                 hiddenSerialId: code.id,
-                bottleSerialIds: readBottleId(input.bottle_code) ? [readBottleId(input.bottle_code)!] : undefined,
+                bottleSerialIds: readBottleId(outerCode) ? [readBottleId(outerCode)!] : undefined,
                 lat: input.lat,
                 lng: input.lng,
                 meta,
@@ -249,7 +255,7 @@ export async function handleVerify(req: NextRequest, layer: Layer) {
     return json(
       {
         object: "verification",
-        ...result,
+        ...withNeutralNames(result),
         brand: {
           name: key.manufacturer.brandProfile?.displayName || key.manufacturer.companyName,
           // The company name VerifyChain approved, which the brand cannot change

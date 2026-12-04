@@ -83,3 +83,18 @@ export const apiKeyRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(300, "1 m"),
   analytics: true,
 })
+
+// Public forms that send email: sign-up, password reset requests and the
+// contact form. Per IP, and per email address where there is one, so the
+// forms cannot be used to flood someone's inbox.
+export const emailFormIpRatelimit = new Ratelimit({
+  redis,
+  prefix: "rl:email-form-ip",
+  limiter: Ratelimit.slidingWindow(10, "15 m"),
+})
+
+export const emailFormAddressRatelimit = new Ratelimit({
+  redis,
+  prefix: "rl:email-form-address",
+  limiter: Ratelimit.slidingWindow(3, "15 m"),
+})

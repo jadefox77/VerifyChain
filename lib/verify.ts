@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma"
 import type { ScanMeta } from "@/lib/verify-cap"
 import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
 import { engineCopy, shopperTerms, type ShopperPackaging } from "@/lib/verify-copy"
+import { batchFacts, type BatchFacts } from "@/lib/batch-facts"
 
 type VerifyInput = {
   serialId: string
@@ -19,6 +20,7 @@ export type VerifyResult =
       authMode: "PAIRED"
       // Lets the scan page word step 2 for this product's packaging
       packaging: ShopperPackaging
+      batch?: BatchFacts
     }
   | {
       status: "GENUINE_SINGLE"
@@ -26,6 +28,8 @@ export type VerifyResult =
       productName: string
       authMode: "SINGLE"
       openedAt: Date
+      // Manufacture date, expiry, lot number and pilot flag, shown on the result
+      batch?: BatchFacts
     }
   | {
       status: "ALREADY_VERIFIED"
@@ -141,6 +145,7 @@ export async function verifyBottle(
       productName: bottle.batch.product?.name ?? "Unknown Product",
       authMode: "SINGLE",
       openedAt: new Date(),
+      batch: batchFacts(bottle.batch),
     }
   }
 
@@ -233,5 +238,6 @@ export async function verifyBottle(
     topCode: bottle.cap?.topCode ?? "",
     authMode: "PAIRED",
     packaging,
+    batch: batchFacts(bottle.batch),
   }
 }

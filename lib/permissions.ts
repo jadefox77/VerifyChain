@@ -15,6 +15,7 @@ export type Capability =
   | "manageTeam"
   | "manageBrand"
   | "manageApi"
+  | "manageCompany"
 
 export const MANUFACTURER_ROLE_LIST: ManufacturerRole[] = [
   "MANUFACTURER_ADMIN",
@@ -36,6 +37,7 @@ const CAPABILITIES: Record<ManufacturerRole, Capability[]> = {
     "manageTeam",
     "manageBrand",
     "manageApi",
+    "manageCompany",
   ],
   // The production line: make batches and download their QR files.
   FACTORY_OPERATOR: ["viewProducts", "viewBatches", "createBatches", "exportBatches", "viewScans"],
@@ -59,7 +61,7 @@ export const TEAM_ROLE_LABELS: Record<ManufacturerRole, string> = {
 }
 
 export const TEAM_ROLE_DESCRIPTIONS: Record<ManufacturerRole, string> = {
-  MANUFACTURER_ADMIN: "Everything, including the plan, the team, the brand page and API keys.",
+  MANUFACTURER_ADMIN: "Everything, including the plan, the team, the company profile, the brand page and API keys.",
   FACTORY_OPERATOR: "Products, batches and scans. Can make batches and download QR files.",
   DISTRIBUTOR_MANAGER: "Read-only view of products, batches, scans and fraud alerts.",
 }

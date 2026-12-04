@@ -14,7 +14,7 @@ const INDUSTRIES = [
   {
     icon: UtensilsCrossed,
     title: "Packaged food",
-    body: "A code on the pack. For cartons and jars, a hidden code inside.",
+    body: "A code on the pack. For cartons and jars, a hidden code inside. Shoppers also see the expiry date and lot number.",
   },
   {
     icon: Sparkles,
@@ -24,7 +24,7 @@ const INDUSTRIES = [
   {
     icon: Pill,
     title: "Pharmaceutical and health products",
-    body: "A code on the carton and a hidden code inside it, or a code under a scratch-off panel.",
+    body: "A code on the carton and a hidden code inside it, or a code under a scratch-off panel, plus expiry and lot on the check screen.",
   },
   {
     icon: SprayCan,

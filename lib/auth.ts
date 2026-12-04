@@ -20,6 +20,12 @@ export class TooManyAttempts extends CredentialsSignin {
   code = "rate_limited"
 }
 
+// An email sign-up whose address has not been confirmed yet. Only reported
+// after the correct password, so it says nothing to someone guessing.
+export class EmailNotConfirmed extends CredentialsSignin {
+  code = "unconfirmed"
+}
+
 // Shape returned by the credentials provider's authorize() below.
 type AuthorizedUser = {
   role: UserRole
@@ -65,9 +71,13 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   ])
   if (!emailOk || !ipOk) throw new TooManyAttempts()
 
-  const user = await prisma.user.findUnique({
-    where: { email: credentials.email as string },
+  // Case-insensitive: sign-ups are stored in lower case, and older accounts
+  // may have capitals.
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
     select: {
+      emailVerified: true,
+      emailSignupAt: true,
       id: true,
       email: true,
       name: true,
@@ -89,6 +99,9 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   )
 
   if (!passwordMatch) return null
+
+  // Self-registered accounts sign in once the address is confirmed.
+  if (user.emailSignupAt && !user.emailVerified) throw new EmailNotConfirmed()
 
   // A correct password clears the count for this email, so a user who
   // mistyped a few times is not left close to the limit.
@@ -207,8 +220,30 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       return session
     },
 
-    async signIn({ user }) {
+    async signIn({ user, account, profile }) {
       if (!user?.email) return false
+
+      // Someone may have started an email sign-up with this address and never
+      // confirmed it, perhaps not even the owner. Google has confirmed the
+      // address now, so that unconfirmed, unused account is removed and the
+      // Google sign-in creates the real one. Accounts that were confirmed,
+      // linked to Google, or own or belong to a company are never touched.
+      if (account?.provider === "google" && (profile as { email_verified?: boolean } | undefined)?.email_verified) {
+        try {
+          await prisma.user.deleteMany({
+            where: {
+              email: { equals: user.email, mode: "insensitive" },
+              emailSignupAt: { not: null },
+              emailVerified: null,
+              manufacturer: { is: null },
+              teamManufacturerId: null,
+              accounts: { none: {} },
+            },
+          })
+        } catch (error) {
+          console.error("Could not clear an unconfirmed sign-up:", error)
+        }
+      }
       return true
     },
   },

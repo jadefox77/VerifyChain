@@ -49,6 +49,20 @@ describe("resolveWorkspace", () => {
     expect(resolveWorkspace(user({ role: "FACTORY_OPERATOR", teamManufacturer: company("SUSPENDED") })).kind).toBe("pending")
   })
 
+  it("opens the dashboard in pilot mode at PILOT_APPROVAL", () => {
+    const r = resolveWorkspace(user({ manufacturer: company("PILOT_APPROVAL") }))
+    expect(r.kind).toBe("ok")
+    if (r.kind === "ok") expect(r.workspace.pilot).toBe(true)
+    const live = resolveWorkspace(user({ manufacturer: company() }))
+    if (live.kind === "ok") expect(live.workspace.pilot).toBe(false)
+  })
+
+  it("keeps earlier stages on the status page", () => {
+    for (const s of ["PENDING_REVIEW", "COMPLIANCE_VERIFICATION", "TECHNICAL_INTEGRATION", "REJECTED"]) {
+      expect(resolveWorkspace(user({ manufacturer: company(s) })).kind).toBe("pending")
+    }
+  })
+
   it("sends staff to the admin console", () => {
     expect(resolveWorkspace(user({ role: "SUPER_ADMIN" })).kind).toBe("not-manufacturer")
   })

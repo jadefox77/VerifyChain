@@ -6,6 +6,7 @@ import { requireWorkspace } from "@/lib/workspace"
 import { can } from "@/lib/permissions"
 import { PageHeader } from "@/components/ui/page-header"
 import { Badge } from "@/components/ui/badge"
+import { ProtectionChoice } from "@/components/dashboard/protection-choice"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SubmitButton } from "@/components/ui/submit-button"
 import { buttonPrimary, buttonSecondary, card, cardHeader, cardTitle, fieldHint, fieldLabel, inputBase } from "@/lib/ui"
@@ -20,20 +21,6 @@ import {
 
 export const metadata: Metadata = { title: "Products" }
 
-const MODES = [
-  {
-    value: "PAIRED",
-    title: "Two-code protection",
-    badge: "Strongest, for products that are opened",
-    body: "A visible code on the outside and a hidden code your customer only reaches after opening: inside a cap, lid, box flap or seal. Catches copied labels and reused packaging.",
-  },
-  {
-    value: "SINGLE",
-    title: "Single-code protection",
-    badge: null,
-    body: "One code per unit, for sachets, cans, pouches, bags and wrappers. Print it under a scratch-off panel or across the seal for extra protection. A visible code can be copied, so whoever checks a copy first is told it is genuine. Every later check is caught, and a code checked from several phones is reported to you.",
-  },
-]
 
 function HintField({ id, defaultValue }: { id: string; defaultValue?: string | null }) {
   return (
@@ -139,34 +126,7 @@ export default async function ProductsPage() {
               <PackagingSelect id="packagingType" required />
             </div>
 
-            <fieldset className="space-y-2">
-              <legend className={fieldLabel}>How shoppers verify it</legend>
-              {MODES.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex cursor-pointer gap-3 rounded-lg border border-gray-300 p-3.5 transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/60 dark:border-gray-700 dark:has-[:checked]:border-brand-400 dark:has-[:checked]:bg-brand-500/10"
-                >
-                  <input
-                    type="radio"
-                    name="authMode"
-                    value={opt.value}
-                    defaultChecked={opt.value === "PAIRED"}
-                    className="mt-0.5 h-4 w-4 accent-brand-600"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-gray-900 dark:text-white">
-                      {opt.title}
-                      {opt.badge && (
-                        <span className="ml-2 align-middle text-xs font-normal text-brand-700 dark:text-brand-400">{opt.badge}</span>
-                      )}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-gray-600 dark:text-gray-400">{opt.body}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-
-            <HintField id="hiddenCodeHint" />
+            <ProtectionChoice />
 
             <div className="space-y-1.5">
               <label htmlFor="description" className={fieldLabel}>
@@ -217,21 +177,102 @@ export default async function ProductsPage() {
                     {canManage && (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
-                          Edit packaging and hidden code location
+                          Edit product
                         </summary>
-                        <form action={updatePackaging} className="mt-3 max-w-sm space-y-4">
+                        <form action={updateProduct} className="mt-3 max-w-md space-y-4">
                           <input type="hidden" name="productId" value={product.id} />
+                          <div className="space-y-1.5">
+                            <label htmlFor={`name-${product.id}`} className={fieldLabel}>
+                              Product name
+                            </label>
+                            <input
+                              id={`name-${product.id}`}
+                              name="name"
+                              type="text"
+                              required
+                              maxLength={120}
+                              defaultValue={product.name}
+                              className={inputBase}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label htmlFor={`category-${product.id}`} className={fieldLabel}>
+                              Category
+                            </label>
+                            <input
+                              id={`category-${product.id}`}
+                              name="category"
+                              type="text"
+                              required
+                              maxLength={60}
+                              list="category-suggestions"
+                              defaultValue={categoryLabel(product.category) ?? ""}
+                              className={inputBase}
+                            />
+                          </div>
                           <div className="space-y-1.5">
                             <label htmlFor={`packaging-${product.id}`} className={fieldLabel}>
                               Packaging that carries the code
                             </label>
                             <PackagingSelect id={`packaging-${product.id}`} defaultValue={product.packagingType} />
                           </div>
-                          {product.authMode === "PAIRED" && (
+                          {product._count.batches === 0 ? (
+                            <fieldset className="space-y-1.5">
+                              <legend className={fieldLabel}>Protection</legend>
+                              <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
+                                {(["PAIRED", "SINGLE"] as const).map((m) => (
+                                  <label key={m} className="flex items-center gap-2">
+                                    <input
+                                      type="radio"
+                                      name="authMode"
+                                      value={m}
+                                      defaultChecked={product.authMode === m}
+                                      className="h-4 w-4 accent-brand-600"
+                                    />
+                                    {m === "PAIRED" ? "Two codes (outer and hidden)" : "Single code"}
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          ) : (
+                            <p className={fieldHint}>
+                              Protection ({product.authMode === "PAIRED" ? "two codes" : "single code"}) is fixed, because
+                              this product already has codes printed.
+                            </p>
+                          )}
+                          {(product.authMode === "PAIRED" || product._count.batches === 0) && (
                             <HintField id={`hint-${product.id}`} defaultValue={product.hiddenCodeHint} />
                           )}
+                          <div className="space-y-1.5">
+                            <label htmlFor={`description-${product.id}`} className={fieldLabel}>
+                              Description <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
+                            </label>
+                            <textarea
+                              id={`description-${product.id}`}
+                              name="description"
+                              rows={2}
+                              maxLength={500}
+                              defaultValue={product.description ?? ""}
+                              className={`${inputBase} resize-y`}
+                            />
+                          </div>
+                          <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                            <input
+                              type="checkbox"
+                              name="active"
+                              value="1"
+                              defaultChecked={product.active}
+                              className="mt-0.5 h-4 w-4 accent-brand-600"
+                            />
+                            <span>
+                              Active
+                              <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                Inactive products get no new batches. Codes already printed keep working for shoppers.
+                              </span>
+                            </span>
+                          </label>
                           <SubmitButton className={buttonSecondary} pendingLabel="Saving">
-                            Save
+                            Save changes
                           </SubmitButton>
                         </form>
                       </details>
@@ -261,11 +302,12 @@ async function createProduct(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim()
   const category = String(formData.get("category") ?? "").trim().slice(0, 60)
   const description = String(formData.get("description") ?? "").trim()
-  const authMode = formData.get("authMode") === "SINGLE" ? "SINGLE" : "PAIRED"
+  const mode = formData.get("authMode")
+  const authMode = mode === "SINGLE" ? "SINGLE" : mode === "PAIRED" ? "PAIRED" : null
   const packaging = formData.get("packagingType")
   const hint = cleanHint(formData.get("hiddenCodeHint"))
 
-  if (!name || !category || !isPackagingKey(packaging)) return
+  if (!name || !category || !isPackagingKey(packaging) || !authMode) return
 
   await prisma.product.create({
     data: {
@@ -287,26 +329,41 @@ function cleanHint(v: FormDataEntryValue | null): string | null {
   return h || null
 }
 
-// Packaging and the hidden code location only change shopper wording, never
-// how a code is verified, so they can be changed after batches exist.
-async function updatePackaging(formData: FormData) {
+// Name, category, description, packaging and the hidden code location only
+// change what people read. The protection mode decides how codes are made and
+// checked, so it can only change while the product has no batches.
+async function updateProduct(formData: FormData) {
   "use server"
 
   const { manufacturer } = await requireWorkspace("manageProducts")
   const productId = String(formData.get("productId") ?? "")
+  const name = String(formData.get("name") ?? "").trim().slice(0, 120)
+  const category = String(formData.get("category") ?? "").trim().slice(0, 60)
+  const description = String(formData.get("description") ?? "").trim().slice(0, 500)
   const packaging = formData.get("packagingType")
+  const requestedMode = formData.get("authMode")
 
   const product = await prisma.product.findFirst({
     where: { id: productId, manufacturerId: manufacturer.id },
-    select: { id: true, authMode: true },
+    select: { id: true, authMode: true, _count: { select: { batches: true } } },
   })
-  if (!product) return
+  if (!product || !name || !category) return
+
+  const authMode =
+    product._count.batches === 0 && (requestedMode === "PAIRED" || requestedMode === "SINGLE")
+      ? requestedMode
+      : product.authMode
 
   await prisma.product.update({
     where: { id: product.id },
     data: {
+      name,
+      category,
+      description: description || null,
       packagingType: isPackagingKey(packaging) ? packaging : null,
-      hiddenCodeHint: product.authMode === "PAIRED" ? cleanHint(formData.get("hiddenCodeHint")) : null,
+      authMode,
+      hiddenCodeHint: authMode === "PAIRED" ? cleanHint(formData.get("hiddenCodeHint")) : null,
+      active: formData.get("active") === "1",
     },
   })
 

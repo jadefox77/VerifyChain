@@ -37,7 +37,7 @@ function signSerial(serialId: string): string {
 // QR codes use NEXT_PUBLIC_APP_URL. NEXTAUTH_URL is only for auth callbacks,
 // so NEXT_PUBLIC_APP_URL must be set to the production domain.
 
-function getBaseUrl(): string {
+export function getBaseUrl(): string {
   return (
     process.env.NEXT_PUBLIC_APP_URL ??
     process.env.NEXTAUTH_URL ??

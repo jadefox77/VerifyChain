@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { handleSignOut } from "@/lib/actions/auth"
 import { OnboardingForm } from "@/components/onboarding/onboarding-form"
 import { AuthShell } from "@/components/ui/auth-shell"
+import { emailConfigured } from "@/lib/email"
 
 export const metadata: Metadata = {
   title: "Register your company",
@@ -42,13 +43,17 @@ export default async function OnboardingPage() {
           Register your company
         </h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          This takes about five minutes. We review every application before a
-          manufacturer can issue codes. It helps to have your CAC registration
-          (RC) number to hand, and any product approvals you hold, such as NAFDAC
-          or SON.
+          Three short steps. We review every application before a company can
+          issue codes. It helps to have your CAC
+          registration (RC) number to hand, and any product approvals you hold,
+          such as NAFDAC or SON.
         </p>
       </div>
-      <OnboardingForm userEmail={session.user.email ?? ""} userName={session.user.name ?? ""} />
+      <OnboardingForm
+        userEmail={session.user.email ?? ""}
+        userName={session.user.name ?? ""}
+        emailOn={emailConfigured()}
+      />
     </AuthShell>
   )
 }

@@ -14,6 +14,8 @@ import { NIGERIAN_STATES } from "@/lib/nigeria"
 import { getMonthlyUsage } from "@/lib/plans"
 import { UsageNotice } from "@/components/dashboard/usage-notice"
 import { Notice } from "@/components/ui/auth-shell"
+import { BATCH_FACT_ERRORS } from "@/lib/batch-facts"
+import { PILOT_MAX_BATCHES, PILOT_MAX_UNITS } from "@/lib/pilot"
 
 export const metadata: Metadata = { title: "Batches" }
 
@@ -28,12 +30,12 @@ export default async function BatchesPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
-  const { manufacturer, role } = await requireWorkspace("viewBatches")
+  const { manufacturer, role, pilot } = await requireWorkspace("viewBatches")
   const canCreate = can(role, "createBatches")
 
   const { error } = await searchParams
 
-  const [usage, products, batches] = await Promise.all([
+  const [usage, products, batches, pilotBatches] = await Promise.all([
     getMonthlyUsage(manufacturer.id, manufacturer.subscriptionPlan),
     prisma.product.findMany({
       where: { manufacturerId: manufacturer.id, active: true },
@@ -48,7 +50,9 @@ export default async function BatchesPage({
         _count: { select: { bottles: true } },
       },
     }),
+    pilot ? prisma.batch.count({ where: { manufacturerId: manufacturer.id, isPilot: true } }) : Promise.resolve(0),
   ])
+  const pilotUsed = pilot && pilotBatches >= PILOT_MAX_BATCHES
 
   return (
     <div className="space-y-8">
@@ -60,7 +64,19 @@ export default async function BatchesPage({
       {error === "limit" && usage.state !== "over" && (
         <Notice tone="error">That batch could not be generated because this month&apos;s allowance was used up.</Notice>
       )}
-      <UsageNotice usage={usage} showPlanLink={can(role, "viewBilling")} />
+      {error && BATCH_FACT_ERRORS[error] && <Notice tone="error">{BATCH_FACT_ERRORS[error]}</Notice>}
+      {error === "too_many_units" && (
+        <Notice tone="error">A pilot batch can have up to {PILOT_MAX_UNITS} units.</Notice>
+      )}
+      {pilot ? (
+        <Notice tone="info">
+          {pilotUsed
+            ? "You have made your pilot batch. Print it, scan a few codes with a phone, and tell us when you are happy. We will then take your account live, and you can make full batches."
+            : `Your account is in its pilot. You can make one pilot batch of up to ${PILOT_MAX_UNITS} units to test printing and scanning. Pilot units are marked as a pilot when scanned, still work after you go live, and do not count toward your plan.`}
+        </Notice>
+      ) : (
+        <UsageNotice usage={usage} showPlanLink={can(role, "viewBilling")} />
+      )}
 
       <div className={`grid items-start gap-6 ${canCreate ? "lg:grid-cols-[minmax(0,26rem)_1fr]" : ""}`}>
         {canCreate && (
@@ -85,8 +101,9 @@ export default async function BatchesPage({
             ) : (
               <BatchForm
                 products={products}
-                blocked={usage.state === "over"}
-                remaining={usage.state === "near" ? usage.remaining : null}
+                blocked={pilot ? pilotUsed : usage.state === "over"}
+                remaining={!pilot && usage.state === "near" ? usage.remaining : null}
+                pilot={pilot}
               />
             )}
           </div>
@@ -126,6 +143,8 @@ export default async function BatchesPage({
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                           <Badge tone={isPaired ? "info" : "violet"}>{isPaired ? "Two codes" : "Single code"}</Badge>
                           {batch.generationMode === "UNPAIRED" && <Badge tone="warn">Linked on the line</Badge>}
+                          {batch.isPilot && <Badge tone="neutral">Pilot</Badge>}
+                          {batch.lotNumber && <span>Lot {batch.lotNumber}</span>}
                           <span>{batch._count.bottles.toLocaleString()} units</span>
                           {batch.targetRegion && <span>· {regionLabel(batch.targetRegion)}</span>}
                           <span>· {formatDate(batch.createdAt)}</span>

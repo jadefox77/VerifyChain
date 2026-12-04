@@ -57,10 +57,10 @@ function RoleGroup({ title, rows }: { title: string; rows: { title: string; body
 
 export function Onboarding() {
   const stages = [
-    { title: "Apply", body: "Sign in and tell us about your company, products and production lines." },
+    { title: "Apply", body: "Create an account with Google or your work email, and tell us about your company in three short steps." },
     { title: "Compliance review", body: "We check your company registration and, where your products need them, your regulatory approvals (for example NAFDAC or SON)." },
     { title: "Integration", body: "We set up your account and, if needed, factory scanner access." },
-    { title: "Pilot batch", body: "A test batch confirms printing and scanning work on your line." },
+    { title: "Pilot batch", body: "Your dashboard opens for one pilot batch of up to 100 units, so you can test printing and scanning. It does not count toward your plan." },
     { title: "Production", body: "Your dashboard opens and you can serialise every run." },
   ]
 
@@ -182,13 +182,21 @@ export function ClosingCta() {
               anything reaches a shop.
             </p>
           </div>
-          <Link
-            href="/login"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 active:scale-[0.98]"
-          >
-            {CTA_REGISTER}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+            <Link
+              href="/register"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 active:scale-[0.98]"
+            >
+              {CTA_REGISTER}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/contact"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 active:scale-[0.98]"
+            >
+              Talk to us
+            </Link>
+          </div>
         </div>
       </div>
     </section>

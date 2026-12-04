@@ -2,6 +2,7 @@ import Link from "next/link"
 import {
   ArrowRight,
   Boxes,
+  Building2,
   CheckCircle2,
   Circle,
   Package,
@@ -20,9 +21,13 @@ import { buttonPrimary, buttonSecondary, card, cardHeader, cardTitle } from "@/l
 import { formatDate, humanize } from "@/lib/format"
 import { getMonthlyUsage } from "@/lib/plans"
 import { UsageNotice } from "@/components/dashboard/usage-notice"
+import { Notice } from "@/components/ui/auth-shell"
+import { profileCompletion } from "@/lib/company-profile"
+import { PILOT_MAX_UNITS } from "@/lib/pilot"
 
 export default async function DashboardPage() {
-  const { manufacturer, role } = await requireWorkspace()
+  const { manufacturer, role, pilot } = await requireWorkspace()
+  const profile = profileCompletion(manufacturer)
 
   const m = manufacturer.id
   const [
@@ -83,7 +88,31 @@ export default async function DashboardPage() {
         }
       />
 
-      <UsageNotice usage={usage} showPlanLink={can(role, "viewBilling")} />
+      {pilot ? (
+        <Notice tone="info">
+          Your account is in its pilot. Add your products, set up your brand page and make one pilot batch of up to{" "}
+          {PILOT_MAX_UNITS} units to test printing and scanning. When you are happy, tell us and we will take your account live.
+        </Notice>
+      ) : (
+        <UsageNotice usage={usage} showPlanLink={can(role, "viewBilling")} />
+      )}
+
+      {!profile.complete && can(role, "manageCompany") && (
+        <Link
+          href="/dashboard/company"
+          className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800/60"
+        >
+          <Building2 className="h-5 w-5 shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">Complete your company profile</p>
+            <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
+              {profile.filled} of {profile.total} details filled in. Factory locations, contacts and where you sell help us
+              set up alerts and support you.
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+        </Link>
+      )}
 
       {unresolvedAlerts > 0 && can(role, "viewFraud") && (
         <Link

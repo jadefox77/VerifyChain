@@ -197,10 +197,34 @@ export const screenCopy = {
   scanOuterFirst: "Scan the outside code first",
   couldNotVerifyCode: "We could not verify this code",
 
+  // Batch details on a genuine result (P-06) and the pilot marker (U-04)
+  genuineButExpired: "Genuine, but past its expiry date",
+  manufactured: "Manufactured",
+  expires: "Expires",
+  lot: "Lot",
+  expiredNote: (day: string) =>
+    `The code is genuine, but this product's expiry date (${day}) has passed. Do not use it after its expiry date. Tell the seller.`,
+  pilotNote:
+    "This code comes from a pilot batch, a small test run the brand made before printing at full scale. The check is real.",
+
   // Failure guidance, shown under every red or amber result
   whatToDo: [
     "Do not use this product.",
     "Keep the product, its packaging and your receipt if you have them.",
     "Tell the seller, and contact the brand using the details on the pack.",
   ],
+}
+
+// Rows for the result card from a batch's manufacture date, expiry and lot
+// number. Only the details the manufacturer filled in are shown.
+export function batchDetailRows(
+  batch: { lotNumber: string | null; productionDate: Date | string | null; expiryDate: Date | string | null } | null | undefined,
+  formatDay: (d: Date | string) => string
+): { label: string; value: string }[] {
+  if (!batch) return []
+  const rows: { label: string; value: string }[] = []
+  if (batch.productionDate) rows.push({ label: screenCopy.manufactured, value: formatDay(batch.productionDate) })
+  if (batch.expiryDate) rows.push({ label: screenCopy.expires, value: formatDay(batch.expiryDate) })
+  if (batch.lotNumber) rows.push({ label: screenCopy.lot, value: batch.lotNumber })
+  return rows
 }

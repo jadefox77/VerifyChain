@@ -4,6 +4,7 @@ import { NextRequest } from "next/server"
 import { makeCsvName } from "@/lib/batch-naming"
 import { buildVerifyUrl, buildCapVerifyUrl } from "@/lib/serial"
 import { packagingLabel } from "@/lib/packaging"
+import { isoDay } from "@/lib/batch-facts"
 
 export async function GET(
   req: NextRequest,
@@ -140,6 +141,10 @@ export async function GET(
     `# Manufacturer: ${manufacturer.companyName}`,
     `# Product: ${productName}`,
     `# Batch: ${batch.batchCode}`,
+    ...(batch.lotNumber ? [`# Lot number: ${batch.lotNumber}`] : []),
+    ...(batch.productionDate ? [`# Manufactured: ${isoDay(batch.productionDate)}`] : []),
+    ...(batch.expiryDate ? [`# Expires: ${isoDay(batch.expiryDate)}`] : []),
+    ...(batch.isPilot ? [`# Pilot batch: yes`] : []),
     `# Packaging: ${packagingLabel(batch.product?.packagingType) ?? "Not set"}`,
     `# Protection: ${authMode === "SINGLE" ? "Single code" : "Two codes (outer and hidden)"}`,
     ...(authMode === "SINGLE" ? [] : [`# Linking: ${generationMode === "UNPAIRED" ? "Linked on your line" : "Linked now"}`]),

@@ -2,6 +2,7 @@ import { getAdminSession, isSuperAdmin } from "@/lib/admin-auth"
 import { prisma } from "@/lib/prisma"
 import { NextRequest } from "next/server"
 import { seeOther } from "@/lib/see-other"
+import { notifyOnboardingStatus } from "@/lib/notify"
 
 export async function POST(
   req: NextRequest,
@@ -27,6 +28,8 @@ export async function POST(
       targetId: id,
     },
   })
+
+  await notifyOnboardingStatus(id, "ACTIVE_PRODUCTION")
 
   return seeOther(`/admin/manufacturers/${encodeURIComponent(id)}`)
 }

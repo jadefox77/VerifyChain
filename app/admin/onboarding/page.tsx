@@ -43,7 +43,7 @@ const PIPELINE_STAGES = [
   {
     key: "PILOT_APPROVAL",
     label: "Pilot",
-    description: "Test batch running, awaiting sign-off",
+    description: "Dashboard open for one pilot batch of up to 100 units, awaiting sign-off",
     color: "border-orange-500/30",
     headerColor: "text-orange-400",
     dotColor: "bg-orange-500",

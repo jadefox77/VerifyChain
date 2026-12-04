@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { NextRequest } from "next/server"
+import { notifyApplicationReceived } from "@/lib/notify"
 
 export async function POST(req: NextRequest) {
   const session = await auth()
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
   // as clothing, electronics and industrial goods, have no NAFDAC number.
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 
-  await prisma.manufacturer.create({
+  const created = await prisma.manufacturer.create({
     data: {
       userId: session.user.id,
       companyName: companyName.trim(),
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
       estimatedBottlesPerMonth: estimatedBottlesPerMonth
         ? parseInt(estimatedBottlesPerMonth, 10)
         : null,
-      packagingType: packagingType || null,
+      packagingType: text(packagingType, 500) || null,
       capSupplier: capSupplier?.trim() || null,
       bottlingLineType: bottlingLineType || null,
       erpSystem: erpSystem?.trim() || null,
@@ -100,6 +101,9 @@ export async function POST(req: NextRequest) {
       onboardingStatus: "PENDING_REVIEW",
     },
   })
+
+  // "Application received" to the applicant, and a heads-up to the team.
+  await notifyApplicationReceived(created.id)
 
   return Response.json({ success: true })
 }

@@ -2,6 +2,7 @@ import crypto from "crypto"
 import type { VerifyResult } from "@/lib/verify"
 import type { CapVerifyResult } from "@/lib/verify-cap"
 import { engineCopy, shopperTerms } from "@/lib/verify-copy"
+import { isExpired, isoDay, type BatchFacts } from "@/lib/batch-facts"
 
 // Rules for the verification API: key format and hashing, allowed domains,
 // reading the scanned code, and turning engine results into the public
@@ -131,12 +132,26 @@ export type ApiStatus =
   | "not_found"
   | "invalid"
 
+export type ApiBatch = {
+  lot_number: string | null
+  manufactured_on: string | null // "YYYY-MM-DD"
+  expires_on: string | null // "YYYY-MM-DD"
+  expired: boolean
+  pilot: boolean
+}
+
 export type ApiVerification = {
   status: ApiStatus
   message: string
   product: { name: string } | null
+  // Present when the product was found genuine (or is waiting for its hidden
+  // code). Null otherwise. Added in December 2026; additive.
+  batch?: ApiBatch | null
   check: {
     layer: "bottle" | "cap"
+    // Same as layer, in the neutral words used everywhere else: "outer" for
+    // bottle, "hidden" for cap. Added in December 2026; additive.
+    code_type?: "outer" | "hidden"
     auth_mode: "paired" | "single" | null
     first_check: boolean
     pairing_checked: boolean | null
@@ -147,9 +162,30 @@ export type ApiVerification = {
     outside_target_region: boolean
   }
   next_step:
-    | { action: "scan_cap"; top_code: string | null; hidden_code_location: string }
-    | { action: "scan_bottle" }
+    | { action: "scan_cap"; top_code: string | null; hidden_code_location: string; code_type?: "hidden" }
+    | { action: "scan_bottle"; code_type?: "outer" }
     | null
+}
+
+export function batchToApi(b: BatchFacts | null | undefined): ApiBatch | null {
+  if (!b) return null
+  return {
+    lot_number: b.lotNumber,
+    manufactured_on: b.productionDate ? isoDay(b.productionDate) : null,
+    expires_on: b.expiryDate ? isoDay(b.expiryDate) : null,
+    expired: isExpired(b.expiryDate),
+    pilot: b.pilot,
+  }
+}
+
+// Adds the neutral field names (B-01) next to the original ones. Every
+// existing field keeps its name and value, so current integrations work.
+export function withNeutralNames(r: ApiVerification): ApiVerification {
+  const code_type = r.check.layer === "bottle" ? ("outer" as const) : ("hidden" as const)
+  let next_step = r.next_step
+  if (next_step?.action === "scan_cap") next_step = { ...next_step, code_type: "hidden" }
+  else if (next_step?.action === "scan_bottle") next_step = { ...next_step, code_type: "outer" }
+  return { ...r, batch: r.batch ?? null, check: { ...r.check, code_type }, next_step }
 }
 
 export const INVALID_MESSAGE = engineCopy.invalidCode
@@ -186,6 +222,7 @@ export function bottleToApi(r: VerifyResult): ApiVerification {
         status: "authentic",
         message: r.message,
         product: { name: r.productName },
+        batch: batchToApi(r.batch),
         check: { ...check, auth_mode: "single", first_check: true, first_checked_at: iso(r.openedAt) },
         next_step: null,
       }
@@ -194,6 +231,7 @@ export function bottleToApi(r: VerifyResult): ApiVerification {
         status: "scan_cap",
         message: r.message,
         product: { name: r.productName },
+        batch: batchToApi(r.batch),
         check: { ...check, auth_mode: "paired" },
         next_step: {
           action: "scan_cap",
@@ -243,6 +281,7 @@ export function capToApi(r: CapVerifyResult): ApiVerification {
           ? r.message
           : `${r.message} The cap was not checked against the bottle label, so a refill cannot be ruled out.`,
         product: { name: r.productName },
+        batch: batchToApi(r.batch),
         check: {
           ...check,
           first_check: true,
@@ -268,6 +307,7 @@ export function capToApi(r: CapVerifyResult): ApiVerification {
         status: "already_verified",
         message: r.message,
         product: { name: r.productName },
+        batch: batchToApi(r.batch),
         check: { ...check, first_checked_at: iso(r.firstOpened), reason: "same_shopper_recheck" },
         next_step: null,
       }

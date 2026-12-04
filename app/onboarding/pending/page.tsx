@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { handleSignOut } from "@/lib/actions/auth"
 import { AuthCard, AuthShell, Notice } from "@/components/ui/auth-shell"
 import { formatDate } from "@/lib/format"
+import { emailConfigured } from "@/lib/email"
 import { INDUSTRIES_AWAITING_RECHECK_MODE } from "@/lib/nigeria"
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ const STAGES = [
   {
     key: "PILOT_APPROVAL",
     label: "Pilot batch",
-    description: "A test batch is being run to confirm printing and scanning work on your line.",
+    description: "Your dashboard opens for a pilot: one batch of up to 100 units to test printing and scanning before you go live.",
   },
   {
     key: "ACTIVE_PRODUCTION",
@@ -57,7 +58,10 @@ export default async function OnboardingPendingPage() {
   const manufacturer = user?.manufacturer ?? user?.teamManufacturer ?? null
 
   if (!manufacturer) redirect("/onboarding")
-  if (manufacturer.onboardingStatus === "ACTIVE_PRODUCTION") redirect("/dashboard")
+  // Live companies, and companies in their pilot, use the dashboard.
+  if (manufacturer.onboardingStatus === "ACTIVE_PRODUCTION" || manufacturer.onboardingStatus === "PILOT_APPROVAL") {
+    redirect("/dashboard")
+  }
 
   const isRejected = manufacturer.onboardingStatus === "REJECTED"
   const isSuspended = manufacturer.onboardingStatus === "SUSPENDED"
@@ -101,7 +105,8 @@ export default async function OnboardingPendingPage() {
           <>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
               Submitted on {formatDate(manufacturer.createdAt)}. This page updates
-              as your application moves through each stage.
+              as your application moves through each stage
+              {emailConfigured() ? ", and we email you when it does" : ""}.
             </p>
             {manufacturer.industryType && INDUSTRIES_AWAITING_RECHECK_MODE.includes(manufacturer.industryType) && (
               <div className="mt-4">

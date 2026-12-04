@@ -151,3 +151,50 @@ describe("public statuses", () => {
     expect(usageBucket("scan_cap")).toBe("warnings")
   })
 })
+
+describe("neutral names and batch details (B-01, P-06)", () => {
+  it("adds code_type beside layer and keeps every original field", async () => {
+    const { bottleToApi, withNeutralNames } = await import("@/lib/api-keys")
+    const raw = bottleToApi({
+      status: "PROMPT_CAP",
+      message: "m",
+      productName: "Cream",
+      topCode: "",
+      authMode: "PAIRED",
+      packaging: { packagingType: "box_carton", hiddenCodeHint: null },
+    })
+    const r = withNeutralNames(raw)
+    expect(r.check.layer).toBe("bottle")
+    expect(r.check.code_type).toBe("outer")
+    expect(r.next_step).toMatchObject({ action: "scan_cap", code_type: "hidden", hidden_code_location: "inside the box" })
+    expect(r.batch).toBeNull()
+  })
+
+  it("reports lot, dates, expiry and pilot on a genuine result", async () => {
+    const { capToApi, withNeutralNames } = await import("@/lib/api-keys")
+    const r = withNeutralNames(
+      capToApi({
+        status: "GENUINE",
+        message: "m",
+        productName: "Syrup",
+        openedAt: new Date("2026-12-04T10:00:00Z"),
+        pairingChecked: true,
+        outsideRegion: false,
+        batch: {
+          lotNumber: "LOT 7",
+          productionDate: new Date("2026-01-10T00:00:00Z"),
+          expiryDate: new Date("2026-06-30T00:00:00Z"),
+          pilot: true,
+        },
+      })
+    )
+    expect(r.check.code_type).toBe("hidden")
+    expect(r.batch).toEqual({
+      lot_number: "LOT 7",
+      manufactured_on: "2026-01-10",
+      expires_on: "2026-06-30",
+      expired: true,
+      pilot: true,
+    })
+  })
+})

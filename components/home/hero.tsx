@@ -26,7 +26,7 @@ export function Hero() {
             see where fakes, copies and reused packaging turn up.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/login" className={`${buttonPrimary} px-5 py-3 active:scale-[0.98]`}>
+            <Link href="/register" className={`${buttonPrimary} px-5 py-3 active:scale-[0.98]`}>
               {CTA_REGISTER}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>

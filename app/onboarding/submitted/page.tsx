@@ -4,10 +4,14 @@ import { CheckCircle2 } from "lucide-react"
 import { handleSignOut } from "@/lib/actions/auth"
 import { AuthCard, AuthShell } from "@/components/ui/auth-shell"
 import { buttonPrimary } from "@/lib/ui"
+import { emailConfigured } from "@/lib/email"
 
 export const metadata: Metadata = {
   title: "Application submitted",
 }
+
+// Read at request time, so the wording follows whether email is set up.
+export const dynamic = "force-dynamic"
 
 export default function OnboardingSubmittedPage() {
   return (
@@ -28,8 +32,10 @@ export default function OnboardingSubmittedPage() {
         </h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
           Thank you. Our team will review your details and may contact you if we
-          need anything else. Sign in at any time to see which stage your
-          application has reached.
+          need anything else.{" "}
+          {emailConfigured()
+            ? "We email you as your application moves through each stage, and you can sign in at any time to see where it is."
+            : "Sign in at any time to see which stage your application has reached."}
         </p>
         <Link href="/onboarding/pending" className={`${buttonPrimary} mt-6 w-full`}>
           View application status

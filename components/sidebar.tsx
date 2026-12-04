@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import Link from "next/link"
 import {
   Boxes,
+  Building2,
   CreditCard,
   Factory,
   KeyRound,
@@ -39,6 +40,7 @@ const navItems: { href: string; label: string; icon: typeof Boxes; exact?: boole
   { href: "/dashboard/developers", label: "API keys", icon: KeyRound, needs: "manageApi" },
   { href: "/dashboard/line-scanners", label: "Line scanners", icon: Factory, needs: "manageApi" },
   { href: "/dashboard/team", label: "Team", icon: Users, needs: "manageTeam" },
+  { href: "/dashboard/company", label: "Company profile", icon: Building2, needs: "manageCompany" },
   { href: "/dashboard/billing", label: "Plan and usage", icon: CreditCard, needs: "viewBilling" },
 ]
 

@@ -133,20 +133,23 @@ export default function DevelopersDocsPage() {
             head={["Endpoint", "For"]}
             rows={[
               [<C key="1">POST {base}/api/v1/verify</C>, "The outer code of a two-code product, or the only code of a single-code product."],
-              [<C key="2">POST {base}/api/v1/verify/cap</C>, "The hidden code of a two-code product (inside a cap, lid or box flap, or under a seal)."],
+              [<C key="2">POST {base}/api/v1/verify/hidden</C>, "The hidden code of a two-code product (inside a cap, lid or box flap, or under a seal)."],
+              [<C key="3">POST {base}/api/v1/verify/cap</C>, "The same as /verify/hidden. The original name, kept so existing integrations keep working."],
             ]}
           />
           <P>
-            The API names come from the first products VerifyChain served: <C>bottle</C> means the outer code and{" "}
-            <C>cap</C> means the hidden code, whatever the packaging is. A box of face cream uses the same fields as a
-            bottle of water.
+            Some API names come from the first products VerifyChain served: <C>bottle</C> means the outer code and{" "}
+            <C>cap</C> means the hidden code, whatever the packaging is. Neutral names now sit beside them, and both work:{" "}
+            <C>outer_code</C> is the same as <C>bottle_code</C>, <C>/verify/hidden</C> is the same as <C>/verify/cap</C>,
+            and every response has <C>check.code_type</C> (<C>outer</C> or <C>hidden</C>) beside <C>check.layer</C>{" "}
+            (<C>bottle</C> or <C>cap</C>). Nothing was renamed or removed.
           </P>
           <Table
             head={["Field", "Required", "Meaning"]}
             rows={[
               [<C key="a">code</C>, "Yes", "The scanned link, or the code id."],
               [<C key="b">sig</C>, "Only with a bare id", "The code's signature (the sig value in the link)."],
-              [<C key="c">bottle_code</C>, "Hidden code endpoint only, strongly recommended", "The outer code the shopper scanned first. Lets us confirm the hidden code belongs to that unit. Without it the result is authentic_unpaired, never authentic."],
+              [<C key="c">outer_code</C>, "Hidden code endpoint only, strongly recommended", "The outer code the shopper scanned first. Lets us confirm the hidden code belongs to that unit. Without it the result is authentic_unpaired, never authentic. The older name bottle_code also works."],
               [<C key="d">lat</C>, "No", "Latitude, if the shopper agreed to share location. Helps spot products far from their market."],
               [<C key="e">lng</C>, "No", "Longitude."],
               [<C key="f">shopper_ip</C>, "No, secret keys only", "The shopper's IP address, if your server knows it. Stored only as a keyed hash. Recommended: it gives a better refill check, because it lets us tell one shopper re-checking their own hidden code from a reused one scanned by someone else."],
@@ -155,7 +158,7 @@ export default function DevelopersDocsPage() {
           <P>
             For a two-code product, the outer code check returns <C>scan_cap</C>. Ask the shopper to open the product and
             scan the hidden code (<C>next_step.hidden_code_location</C> says where it is, for example &quot;under the foil
-            seal&quot;), then call the cap endpoint with that code and the outer code as <C>bottle_code</C>.
+            seal&quot;), then call the hidden code endpoint with that code and the outer code as <C>outer_code</C>.
           </P>
         </Section>
 
@@ -166,8 +169,16 @@ export default function DevelopersDocsPage() {
   "status": "authentic",
   "message": "This Shea Butter Body Cream 250ml is genuine. This is the first time its hidden code has been checked.",
   "product": { "name": "Shea Butter Body Cream 250ml" },
+  "batch": {
+    "lot_number": "LOT 24-118",
+    "manufactured_on": "2026-11-02",
+    "expires_on": "2028-11-01",
+    "expired": false,
+    "pilot": false
+  },
   "check": {
     "layer": "cap",
+    "code_type": "hidden",
     "auth_mode": "paired",
     "first_check": true,
     "pairing_checked": true,
@@ -196,6 +207,13 @@ export default function DevelopersDocsPage() {
               [<C key="6">invalid</C>, "The code or its signature is malformed or altered."],
             ]}
           />
+          <P>
+            <C>batch</C> is set when the product is genuine, or when it is waiting for its hidden code (<C>scan_cap</C>), and
+            is null otherwise. <C>lot_number</C>, <C>manufactured_on</C> and <C>expires_on</C> are what the brand entered for
+            the batch, and are null when left blank. <C>expired</C> is true once the expiry date has passed in Lagos time:
+            the code is still genuine, but tell the shopper not to use the product. <C>pilot</C> is true for codes from a
+            brand&apos;s small pilot batch made before going live.
+          </P>
           <P>
             A one-code product can only prove that a code was issued and not checked before. If a code is copied, whoever
             checks the copy first gets <C>authentic</C>, and later checks of that code are caught. Two-code products also
@@ -245,13 +263,13 @@ const res = await fetch("${base}/api/v1/verify", {
 const result = await res.json()
 if (result.status === "authentic" || result.status === "authentic_unpaired") { /* show your genuine screen */ }`}</Code>
           <P>In your website&apos;s page, with a publishable key:</P>
-          <Code>{`const res = await fetch("${base}/api/v1/verify/cap", {
+          <Code>{`const res = await fetch("${base}/api/v1/verify/hidden", {
   method: "POST",
   headers: {
     Authorization: "Bearer vc_pk_...",
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ code: capQrText, bottle_code: labelQrText }),
+  body: JSON.stringify({ code: capQrText, outer_code: labelQrText }),
 })
 const result = await res.json()
 document.querySelector("#result").textContent = result.message`}</Code>

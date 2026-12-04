@@ -17,6 +17,7 @@ const NAV = [
   { href: "#fraud", label: "Fraud checks" },
   { href: "#brands", label: "Brand pages" },
   { href: "/developers", label: "Developers" },
+  { href: "/contact", label: "Talk to us" },
 ]
 
 export function SiteHeader() {
@@ -47,7 +48,7 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          <Link href="/login" className={`${buttonPrimary} px-3.5 py-2 max-md:hidden`}>
+          <Link href="/register" className={`${buttonPrimary} px-3.5 py-2 max-md:hidden`}>
             {CTA_REGISTER}
           </Link>
           {/* Small screens: a native disclosure, so the menu works without JavaScript */}
@@ -71,7 +72,7 @@ export function SiteHeader() {
                   {n.label}
                 </a>
               ))}
-              <Link href="/login" className={`${buttonPrimary} mt-2 w-full md:hidden`}>
+              <Link href="/register" className={`${buttonPrimary} mt-2 w-full md:hidden`}>
                 {CTA_REGISTER}
               </Link>
               <div className="mt-2 flex justify-center border-t border-gray-100 pt-2 sm:hidden dark:border-gray-800">

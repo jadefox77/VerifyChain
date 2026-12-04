@@ -7,6 +7,7 @@ import {
   regionCoords,
 } from "@/lib/regions"
 import { prisma } from "@/lib/prisma"
+import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
 
 export type ScanMeta = {
   channel?: string | null
@@ -58,6 +59,9 @@ export type CapVerifyResult =
   // The cap was scanned without a bottle label while an open mismatch alert
   // exists for it. Nothing is changed; the shopper must scan the label first.
   | { status: "NEEDS_BOTTLE"; message: string }
+  // A genuine cap code from a batch linked on the production line, not linked
+  // to a bottle yet. Nothing is changed.
+  | { status: "NOT_ACTIVATED"; message: string }
   | { status: "NOT_FOUND"; message: string }
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
@@ -125,12 +129,22 @@ async function checkCap(
   }
 
   if (!cap.bottle || !cap.bottleId) {
-    return {
-      status: "FLAGGED",
-      message:
-        "This cap has not been linked to a bottle at the factory yet, so it cannot be checked. If you bought the product sealed, contact the manufacturer.",
-      reason: "UNPAIRED_CAP",
+    if (cap.batchId) {
+      const batch = await prisma.batch.findUnique({
+        where: { id: cap.batchId },
+        select: { id: true, batchCode: true, manufacturerId: true },
+      })
+      if (batch) {
+        await recordNotActivatedScan({
+          manufacturerId: batch.manufacturerId,
+          batchId: batch.id,
+          batchCode: batch.batchCode,
+          code: cap.hiddenSerialId,
+          layer: "cap",
+        })
+      }
     }
+    return { status: "NOT_ACTIVATED", message: NOT_ACTIVATED_MESSAGE }
   }
 
   const bottle = cap.bottle
@@ -163,7 +177,7 @@ async function checkCap(
       status: "FLAGGED",
       reason: CAP_MISMATCH_FLAG,
       message:
-        "This cap was scanned with a bottle it does not belong to, more than once, so it has been flagged. The product may have been refilled. Do not consume it, and keep the pack.",
+        "This cap was scanned with a bottle it does not belong to, more than once, so it has been flagged. The product may have been refilled or repacked. Do not use it, and keep the packaging.",
     }
   }
 
@@ -210,7 +224,7 @@ async function checkCap(
           status: "MISMATCH",
           retry: false,
           message:
-            "This cap still does not match the bottle label you scanned. If the label and this cap are on the same bottle, the cap may have come from another bottle and the product may have been refilled. The cap has been flagged. Do not consume it, and keep the pack.",
+            "This cap still does not match the bottle label you scanned. If the label and this cap are on the same bottle, the cap may have come from another bottle and the product may have been refilled or repacked. The cap has been flagged. Do not use it, and keep the packaging.",
         }
       : {
           status: "MISMATCH",
@@ -313,7 +327,7 @@ async function checkCap(
     return {
       status: "FLAGGED",
       message:
-        "Many products from this batch have been scanned far from the area they were supplied to, so this one has been flagged for review. Check with the seller before you consume it.",
+        "Many products from this batch have been scanned far from the area they were supplied to, so this one has been flagged for review. Check with the seller before you use it.",
       reason: driftReason,
     }
   }

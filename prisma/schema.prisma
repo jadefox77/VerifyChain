@@ -45,9 +45,9 @@ enum OnboardingStatus {
 
 enum SubscriptionPlan {
   FREE           // Trial / evaluation tier
-  STARTER        // Up to 50,000 bottles/month
-  PROFESSIONAL   // Up to 500,000 bottles/month
-  ENTERPRISE     // Unlimited + dedicated support
+  STARTER        // Up to 50,000 units/month
+  PROFESSIONAL   // Up to 500,000 units/month
+  ENTERPRISE     // No monthly unit limit
 }
 
 enum SubscriptionStatus {
@@ -173,7 +173,8 @@ model Manufacturer {
   erpSystem                String?  // e.g. "SAP", "Odoo", "None"
 
   // ── Regulatory Information ────────────────────────────────────────────────
-  nafdacNumbers      String?  // JSON array of NAFDAC registration numbers
+  nafdacNumbers      String?  // NAFDAC registration numbers, if the products need them
+  otherApprovals     String?  // Other product approvals, such as SON/MANCAP or NCC (free text)
   distributionRegions String? // JSON array of states/regions
 
   // ── Platform Status ───────────────────────────────────────────────────────
@@ -201,6 +202,9 @@ model Manufacturer {
 
   // Verification API keys for the brand's own website or app
   apiKeys ApiKey[]
+
+  // Keys for production line scanners (POST /api/factory/pairing)
+  factoryKeys FactoryKey[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -458,6 +462,27 @@ model ApiKey {
 
   usage    ApiUsageDay[]
   scanLogs ScanLog[]
+
+  @@index([manufacturerId])
+}
+
+// A key for one company's production line scanner. The scanner signs each
+// request with a secret derived from FACTORY_KEY_SECRET and keyId (see
+// lib/factory-keys.ts), so the secret itself is never stored. The company
+// comes from the key, never from the request body.
+model FactoryKey {
+  id             String       @id @default(cuid())
+  manufacturerId String
+  manufacturer   Manufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
+
+  name  String
+  keyId String @unique // Public id sent in X-Factory-Key, such as "vc_fk_..."
+
+  createdById String?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
 
   @@index([manufacturerId])
 }

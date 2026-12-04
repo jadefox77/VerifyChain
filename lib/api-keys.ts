@@ -123,6 +123,10 @@ export type ApiStatus =
   | "scan_cap"
   | "already_verified"
   | "suspicious"
+  // A real code from a batch linked on the production line that the brand
+  // has not linked yet. Not a fake, and not a pass. check.reason is
+  // not_activated.
+  | "not_activated"
   | "not_found"
   | "invalid"
 
@@ -211,6 +215,14 @@ export function bottleToApi(r: VerifyResult): ApiVerification {
       }
     case "FLAGGED":
       return { status: "suspicious", message: r.message, product: null, check: { ...check, reason: "flagged" }, next_step: null }
+    case "NOT_ACTIVATED":
+      return {
+        status: "not_activated",
+        message: r.message,
+        product: { name: r.productName },
+        check: { ...check, auth_mode: "paired", reason: "not_activated" },
+        next_step: null,
+      }
     case "NOT_FOUND":
       return notFoundResponse("bottle")
   }
@@ -282,12 +294,18 @@ export function capToApi(r: CapVerifyResult): ApiVerification {
         check: {
           ...check,
           reason:
-            r.reason === "UNPAIRED_CAP"
-              ? "cap_not_paired"
-              : r.reason === "CAP_BOTTLE_MISMATCH" // CAP_MISMATCH_FLAG in lib/verify-cap.ts
-                ? "cap_bottle_mismatch"
-                : "outside_supply_region",
+            r.reason === "CAP_BOTTLE_MISMATCH" // CAP_MISMATCH_FLAG in lib/verify-cap.ts
+              ? "cap_bottle_mismatch"
+              : "outside_supply_region",
         },
+        next_step: null,
+      }
+    case "NOT_ACTIVATED":
+      return {
+        status: "not_activated",
+        message: r.message,
+        product: null,
+        check: { ...check, reason: "not_activated" },
         next_step: null,
       }
     case "NOT_FOUND":

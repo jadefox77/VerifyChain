@@ -4,7 +4,7 @@ import { NextRequest } from "next/server"
 import QRCode from "qrcode"
 import JSZip from "jszip"
 import { makeBatchZipName } from "@/lib/batch-naming"
-import { buildVerifyUrl, buildCapVerifyUrl } from "@/lib/serial"
+import { buildVerifyUrl, buildCapVerifyUrl, buildUnpairedCapVerifyUrl } from "@/lib/serial"
 
 export async function GET(
   req: NextRequest,
@@ -78,13 +78,11 @@ export async function GET(
       select: {
         topCode: true,
         hiddenSerialId: true,
-        hiddenHmacSig: true,
       },
     })
 
     for (const cap of unpairedCaps) {
-      const sig = cap.hiddenHmacSig.slice(0, 16)
-      const url = `${process.env.NEXT_PUBLIC_APP_URL}/verify/cap/${cap.hiddenSerialId}?sig=${sig}`
+      const url = buildUnpairedCapVerifyUrl(cap.hiddenSerialId)
       const qr = await QRCode.toBuffer(url, {
         errorCorrectionLevel: "H",
         width: 400,
@@ -148,12 +146,13 @@ export async function GET(
           `/cap-qr/      Print inside caps`,
           ``,
           `IMPORTANT: Bottle and cap QRs are NOT pre-matched.`,
-          `Pairing must be recorded on the production line via:`,
-          `  - Factory scanner API: POST /api/factory/pairing`,
-          `  - Manual submit: /admin/serialization/pairing/submit`,
+          `Pairing must be recorded on the production line by a`,
+          `scanner using your company's factory key (dashboard,`,
+          `Line scanners) and POST /api/factory/pairing.`,
+          `VerifyChain staff can also record pairings by hand.`,
           ``,
-          `Until a bottle is paired with a cap, consumers cannot`,
-          `complete the second verification step.`,
+          `Until a bottle is paired with a cap, shoppers who scan`,
+          `either code are told the product is not activated yet.`,
         ].join("\n")
       : [
           `PRE-PAIRED MODE INSTRUCTIONS`,

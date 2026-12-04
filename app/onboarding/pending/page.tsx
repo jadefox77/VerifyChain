@@ -20,7 +20,7 @@ const STAGES = [
   {
     key: "COMPLIANCE_VERIFICATION",
     label: "Compliance check",
-    description: "We are confirming your CAC registration and NAFDAC numbers.",
+    description: "We are confirming your CAC registration and any product approvals you gave us.",
   },
   {
     key: "TECHNICAL_INTEGRATION",

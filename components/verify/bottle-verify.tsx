@@ -114,12 +114,22 @@ export function BottleVerify({
         </>
       )
 
+    case 'NOT_ACTIVATED':
+      return (
+        <ResultCard
+          tone="neutral"
+          title="Not activated yet"
+          message={result.message}
+          details={[{ label: 'Product', value: result.productName }]}
+        />
+      )
+
     case 'CAP_ALREADY_OPENED':
       return (
         <>
           <ResultCard
             tone="bad"
-            title="This bottle has been opened before"
+            title="This product has been opened before"
             message={result.message}
           />
           <WhatToDo />

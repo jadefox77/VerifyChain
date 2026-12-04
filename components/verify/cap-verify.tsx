@@ -198,6 +198,15 @@ export function CapVerify({
         </ResultCard>
       )
 
+    case 'NOT_ACTIVATED':
+      return (
+        <ResultCard
+          tone="neutral"
+          title="Not activated yet"
+          message={result.message}
+        />
+      )
+
     case 'RATE_LIMITED':
       return (
         <ResultCard

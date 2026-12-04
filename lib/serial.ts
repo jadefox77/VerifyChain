@@ -69,3 +69,11 @@ export function verifySignature(serialId: string, sig: string): boolean {
   if (given.length !== expected.length) return false
   return crypto.timingSafeEqual(given, expected)
 }
+
+// A cap printed before it is linked to a bottle ("linked on the production
+// line" batches). It carries no bottle id; the label scan supplies it later.
+export function buildUnpairedCapVerifyUrl(hiddenSerialId: string): string {
+  const base = getBaseUrl()
+  const sig = signSerial(hiddenSerialId)
+  return `${base}/verify/cap/${hiddenSerialId}?sig=${sig}`
+}

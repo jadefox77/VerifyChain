@@ -16,24 +16,25 @@ export const PLAN_PRICES: Record<SubscriptionPlan, number> = {
   ENTERPRISE: 1500000,
 }
 
+// Only list what the product really does today. Every plan gets the same
+// features; plans differ only in the monthly unit allowance. Do not add
+// support levels or services here until the team can deliver them.
+export const SHARED_FEATURES = [
+  "Shopper verification pages",
+  "Branded verification page",
+  "Fraud alerts",
+  "Scan activity",
+  "Verification API keys",
+  "Line scanner keys",
+  "Team accounts",
+  "Email support",
+]
+
 export const PLAN_FEATURES: Record<SubscriptionPlan, string[]> = {
-  FREE: ["Up to 5,000 units a month", "Shopper verification", "Standard support"],
-  STARTER: ["Up to 50,000 units a month", "Fraud alerts", "Scan analytics", "Email support"],
-  PROFESSIONAL: [
-    "Up to 500,000 units a month",
-    "Fraud alerts and scan map",
-    "Location analytics",
-    "Supply chain monitoring",
-    "Priority support",
-  ],
-  ENTERPRISE: [
-    "Unlimited units",
-    "Full platform access",
-    "Dedicated fraud analyst",
-    "Custom integrations",
-    "24/7 support",
-    "Regulatory reporting",
-  ],
+  FREE: ["Up to 5,000 units a month", ...SHARED_FEATURES],
+  STARTER: ["Up to 50,000 units a month", ...SHARED_FEATURES],
+  PROFESSIONAL: ["Up to 500,000 units a month", ...SHARED_FEATURES],
+  ENTERPRISE: ["No monthly unit limit", ...SHARED_FEATURES],
 }
 
 // Show a warning once this share of the allowance is used.

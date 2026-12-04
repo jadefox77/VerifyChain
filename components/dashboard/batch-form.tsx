@@ -85,7 +85,7 @@ export function BatchForm({
             {
               value: "UNPAIRED",
               title: "Matched on the production line",
-              body: "Bottle and cap codes are printed separately and linked later by a line scanner or by hand.",
+              body: "Bottle and cap codes are printed separately and linked later by your line scanner, using a factory key from Line scanners. Until a unit is linked, shoppers who scan it are told it is not activated yet.",
             },
           ].map((opt) => (
             <label

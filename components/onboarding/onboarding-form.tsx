@@ -26,8 +26,9 @@ type FormData = {
   capSupplier: string
   bottlingLineType: string
   erpSystem: string
-  // Regulatory
+  // Regulatory (all optional: not every product needs NAFDAC approval)
   nafdacNumbers: string
+  otherApprovals: string
   distributionRegions: string
 }
 
@@ -49,10 +50,11 @@ const INITIAL: FormData = {
   bottlingLineType: "",
   erpSystem: "",
   nafdacNumbers: "",
+  otherApprovals: "",
   distributionRegions: "",
 }
 
-const STEPS = ["Company", "Contact", "Operations", "Regulatory", "Review"]
+const STEPS = ["Company", "Contact", "Operations", "Approvals", "Review"]
 
 const PACKAGING_TYPES = ["PET plastic", "Glass", "Aluminium can", "Carton", "Mixed"]
 const BOTTLING_LINE_TYPES = ["Fully automated", "Semi-automated", "Manual", "Mixed"]
@@ -125,7 +127,9 @@ export function OnboardingForm({
     if (step === 0) return form.companyName.trim() !== "" && form.industryType !== ""
     if (step === 1) return form.primaryContact.trim() !== "" && form.phone.trim() !== ""
     if (step === 2) return form.estimatedBottlesPerMonth.trim() !== ""
-    if (step === 3) return form.nafdacNumbers.trim() !== ""
+    // Product approvals are optional: fashion, electronics, industrial and many
+    // other products have no NAFDAC number.
+    if (step === 3) return true
     return true
   }
 
@@ -190,9 +194,10 @@ export function OnboardingForm({
       ],
     },
     {
-      title: "Regulatory",
+      title: "Approvals",
       fields: [
         { label: "NAFDAC numbers", value: form.nafdacNumbers },
+        { label: "Other approvals", value: form.otherApprovals },
         {
           label: "Distribution",
           value: regions
@@ -459,12 +464,14 @@ export function OnboardingForm({
 
         {step === 3 && (
           <div className="space-y-5">
-            <SectionTitle title="Regulatory details" description="We check these during compliance review." />
+            <SectionTitle
+              title="Product approvals, if any"
+              description="Only fill these in if your products need them by law. We check your company registration for every business, and product approvals where they apply."
+            />
             <Field
               id="nafdacNumbers"
               label="NAFDAC registration numbers"
-              required
-              hint="Separate numbers with commas."
+              hint="For food, drinks, drugs, cosmetics and other regulated products. Separate numbers with commas."
             >
               <textarea
                 id="nafdacNumbers"
@@ -474,6 +481,22 @@ export function OnboardingForm({
                 aria-describedby="nafdacNumbers-hint"
                 value={form.nafdacNumbers}
                 onChange={(e) => update("nafdacNumbers", e.target.value)}
+              />
+            </Field>
+            <Field
+              id="otherApprovals"
+              label="Other approvals"
+              hint="For example SON MANCAP, NCC type approval or an export licence. Name the regulator and the number."
+            >
+              <textarea
+                id="otherApprovals"
+                className={`${inputBase} resize-y`}
+                rows={2}
+                maxLength={500}
+                placeholder="e.g. SON MANCAP 12345"
+                aria-describedby="otherApprovals-hint"
+                value={form.otherApprovals}
+                onChange={(e) => update("otherApprovals", e.target.value)}
               />
             </Field>
             <fieldset className="flex flex-col gap-1.5">

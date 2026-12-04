@@ -58,7 +58,7 @@ function RoleGroup({ title, rows }: { title: string; rows: { title: string; body
 export function Onboarding() {
   const stages = [
     { title: "Apply", body: "Sign in and tell us about your company, products and production lines." },
-    { title: "Compliance review", body: "We check your CAC registration and NAFDAC numbers." },
+    { title: "Compliance review", body: "We check your CAC registration, and product approvals such as NAFDAC where they apply." },
     { title: "Integration", body: "We set up your account and, if needed, factory scanner access." },
     { title: "Pilot batch", body: "A test batch confirms printing and scanning work on your line." },
     { title: "Production", body: "Your dashboard opens and you can serialise every run." },

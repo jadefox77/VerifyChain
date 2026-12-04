@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import type { ScanMeta } from "@/lib/verify-cap"
+import { NOT_ACTIVATED_MESSAGE, recordNotActivatedScan } from "@/lib/not-activated"
 
 type VerifyInput = {
   serialId: string
@@ -36,6 +37,8 @@ export type VerifyResult =
       authMode: "PAIRED"
     }
   | { status: "FLAGGED"; message: string }
+  // A genuine unit from a batch linked on the production line, not linked yet.
+  | { status: "NOT_ACTIVATED"; message: string; productName: string }
   | { status: "NOT_FOUND"; message: string }
 
 export async function verifyBottle(
@@ -75,7 +78,7 @@ export async function verifyBottle(
     return {
       status: "FLAGGED",
       message:
-        "This product has been flagged as suspicious. Do not consume it, and keep the pack if you can.",
+        "This product has been flagged as suspicious. Do not use it, and keep the packaging if you can.",
     }
   }
 
@@ -148,7 +151,7 @@ export async function verifyBottle(
     return {
       status: "FLAGGED",
       message:
-        "The cap on this bottle has been flagged as suspicious. Do not consume it.",
+        "The hidden code on this product has been flagged as suspicious. Do not use it.",
     }
   }
 
@@ -203,7 +206,7 @@ export async function verifyBottle(
     return {
       status: "CAP_ALREADY_OPENED",
       message:
-        "The code inside this bottle's cap has already been scanned, so it has been opened before. It may have been refilled. Do not consume it.",
+        "The hidden code inside this product has already been scanned, so it has been opened before. It may have been refilled or repacked. Do not use it.",
       capOpenedAt: bottle.cap.openedAt ?? new Date(),
       authMode: "PAIRED",
     }
@@ -211,10 +214,17 @@ export async function verifyBottle(
 
   // Unpaired bottle: no cap assigned on the production line yet
   if (!bottle.cap && bottle.batch.generationMode === "UNPAIRED") {
+    await recordNotActivatedScan({
+      manufacturerId: bottle.manufacturerId,
+      batchId: bottle.batchId,
+      batchCode: bottle.batch.batchCode,
+      code: bottle.serialId,
+      layer: "bottle",
+    })
     return {
-      status: "FLAGGED",
-      message:
-      "This bottle has not been linked to a cap at the factory yet, so it cannot be fully checked. If you bought it sealed, contact the manufacturer.",
+      status: "NOT_ACTIVATED",
+      message: NOT_ACTIVATED_MESSAGE,
+      productName: bottle.batch.product?.name ?? "Unknown Product",
     }
   }
 

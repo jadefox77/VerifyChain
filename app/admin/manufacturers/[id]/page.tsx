@@ -69,13 +69,22 @@ const SEVERITY_CONFIG = {
   CRITICAL: { style: "bg-red-500/10 text-red-400 border-red-500/20", label: "Critical" },
 }
 
+const BILLING_MESSAGES: Record<string, { text: string; style: string }> = {
+  saved: { text: "Plan and payment status saved. The change is in the audit log.", style: "text-green-400" },
+  unchanged: { text: "Nothing changed.", style: "text-gray-400" },
+  invalid: { text: "Choose a valid plan and status.", style: "text-red-400" },
+}
+
 export default async function ManufacturerProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ billing?: string }>
 }) {
   const session = await requireAdmin()
   const { id } = await params
+  const billingMessage = BILLING_MESSAGES[(await searchParams).billing ?? ""]
   const manufacturer = await getManufacturerProfile(id)
 
   if (!manufacturer) notFound()
@@ -293,10 +302,64 @@ export default async function ManufacturerProfilePage({
                 {manufacturer.subscriptionStatus}
               </span>
             </div>
-            <div className="flex justify-between">
+            {isSuper && (
+              <form
+                action={`/api/admin/manufacturers/${id}/billing`}
+                method="POST"
+                className="space-y-2 rounded-lg border border-gray-800/60 p-3"
+              >
+                <p className="text-xs text-gray-400 font-medium">Change plan or payment status</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-gray-500">Plan</span>
+                    <select
+                      name="plan"
+                      defaultValue={manufacturer.subscriptionPlan}
+                      className="w-full rounded-md border border-gray-700 bg-gray-800 px-2 py-1.5 text-xs text-gray-200"
+                    >
+                      {["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"].map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-gray-500">Payment status</span>
+                    <select
+                      name="status"
+                      defaultValue={manufacturer.subscriptionStatus}
+                      className="w-full rounded-md border border-gray-700 bg-gray-800 px-2 py-1.5 text-xs text-gray-200"
+                    >
+                      {["ACTIVE", "PAST_DUE", "SUSPENDED", "CANCELLED"].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-[11px] text-gray-500">Reason (kept in the audit log)</span>
+                  <input
+                    name="reason"
+                    maxLength={300}
+                    placeholder="e.g. Invoice INV-0012 paid by transfer"
+                    className="w-full rounded-md border border-gray-700 bg-gray-800 px-2 py-1.5 text-xs text-gray-200"
+                  />
+                </label>
+                <button className="w-full px-3 py-1.5 text-xs bg-blue-500/10 text-blue-300 border border-blue-500/20 rounded-lg hover:bg-blue-500/20 transition-colors">
+                  Save plan and status
+                </button>
+                {billingMessage && <p className={`text-[11px] ${billingMessage.style}`}>{billingMessage.text}</p>}
+              </form>
+            )}
+            <div className="flex justify-between gap-3">
               <span className="text-xs text-gray-400">NAFDAC</span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-400 text-right">
                 {manufacturer.nafdacNumbers ?? "Not provided"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-xs text-gray-400">Other approvals</span>
+              <span className="text-xs text-gray-400 text-right">
+                {manufacturer.otherApprovals ?? "Not provided"}
               </span>
             </div>
           </div>

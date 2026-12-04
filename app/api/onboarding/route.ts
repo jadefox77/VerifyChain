@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
     bottlingLineType,
     erpSystem,
     nafdacNumbers,
+    otherApprovals,
     distributionRegions,
   } = body
 
@@ -66,12 +67,9 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  if (!nafdacNumbers?.trim()) {
-    return Response.json(
-      { error: "NAFDAC registration numbers are required" },
-      { status: 400 }
-    )
-  }
+  // Product approvals (NAFDAC or others) are optional: many products, such
+  // as clothing, electronics and industrial goods, have no NAFDAC number.
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 
   await prisma.manufacturer.create({
     data: {
@@ -96,7 +94,8 @@ export async function POST(req: NextRequest) {
       capSupplier: capSupplier?.trim() || null,
       bottlingLineType: bottlingLineType || null,
       erpSystem: erpSystem?.trim() || null,
-      nafdacNumbers: nafdacNumbers.trim(),
+      nafdacNumbers: text(nafdacNumbers, 500) || null,
+      otherApprovals: text(otherApprovals, 500) || null,
       distributionRegions: distributionRegions?.trim() || null,
       onboardingStatus: "PENDING_REVIEW",
     },

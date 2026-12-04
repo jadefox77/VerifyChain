@@ -25,7 +25,7 @@ const PIPELINE_STAGES = [
   {
     key: "COMPLIANCE_VERIFICATION",
     label: "Compliance",
-    description: "RC number and NAFDAC check in progress",
+    description: "RC number and product approvals check in progress",
     color: "border-blue-500/30",
     headerColor: "text-blue-400",
     dotColor: "bg-blue-500",

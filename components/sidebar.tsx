@@ -6,6 +6,7 @@ import Link from "next/link"
 import {
   Boxes,
   CreditCard,
+  Factory,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -36,6 +37,7 @@ const navItems: { href: string; label: string; icon: typeof Boxes; exact?: boole
   { href: "/dashboard/fraud", label: "Fraud alerts", icon: ShieldAlert, needs: "viewFraud" },
   { href: "/dashboard/brand", label: "Brand page", icon: Palette, needs: "manageBrand" },
   { href: "/dashboard/developers", label: "API keys", icon: KeyRound, needs: "manageApi" },
+  { href: "/dashboard/line-scanners", label: "Line scanners", icon: Factory, needs: "manageApi" },
   { href: "/dashboard/team", label: "Team", icon: Users, needs: "manageTeam" },
   { href: "/dashboard/billing", label: "Plan and usage", icon: CreditCard, needs: "viewBilling" },
 ]
